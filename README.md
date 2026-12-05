@@ -12,8 +12,8 @@ Layermap still opens map files saved under its earlier name, Crackmap, and picks
 
 - **Crack / delete / colour modes** for going down and back up the hierarchy (world → regions → countries → subdivisions → census tracts), with combined areas.
 - **Data & legend panel** (P key or the top bar):
-  - **Numbers on the map** show population, density or area, in metric (the default) or imperial units.
-  - **Colouring by data** builds choropleths.
+  - **Numbers on the map** show population, density, area or GDP PPP per capita.
+  - **Colouring by data** builds population, density and GDP PPP per-capita choropleths. GDP has separate global-estimate, OECD and U.S. BEA sources, each retaining its own year and PPP price basis. Missing local values stay uncoloured unless parent-region values are explicitly enabled.
   - **Legend** has an editable title, editable entry labels and a choice of position. It can total population, density, area and subdivisions, in any combination or none.
   - **Subdivision counting rule:** a piece counts as a subdivision unless it is under 0.1 % of the average subdivision at the finest level shown, in both area and population.
 - **Renaming:** click an area's name on the map to rename it. Combined areas can be named automatically after the place where most of their people live.
@@ -23,18 +23,23 @@ Layermap still opens map files saved under its earlier name, Crackmap, and picks
   - GHSL urban / suburban / rural settlement classes
   - rivers and lakes
 - **Save & share:** saved maps open from links of the form `#map-<id>`, which can be emailed through Gmail, Outlook or mailto. This needs the artifact host's shared database.
+- **Map files:** Options contains **Download map file (.json)** and **Open map file**. File saving works on the public site without an account. It preserves coloured and combined areas, region splits, deletions, names, palette, legend, styles, layer settings and map view. An import with unavailable geography reports an error and preserves the current map.
 - **Picture download** with or without names, numbers and legend.
+
+GDP data, coverage and matching methods are documented in [the GDP source notes](site/data/GDP-PPP-README.md). The global source includes harmonized regional series and modeled estimates. Parent-region values are labelled as such and do not become new local observations.
 
 ## Layout
 
 ```
 site/                 the app, ready to serve as static files
-  index.html          the whole app (HTML + CSS + JS in one file)
+  index.html          app markup, styles and editor logic
+  gdp-model.js        GDP lookup and compatible weighted combinations
   data/
     world.gz.txt      base world geometry
     index.json        country / level index
     c/                per-country subdivision geometry, all levels
     pop.gz.txt, pop/  population figures
+    gdp-*.json        GDP PPP datasets, coverage and provenance
     lay/              raster layers: elevation, settlement, satellite (zoom levels 2–6), water
 scripts/              build pipeline (downloads, simplification, population joins, raster packing)
 ```

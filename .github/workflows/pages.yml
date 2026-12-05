@@ -19,6 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Check saved maps and GDP data
+        run: |
+          node --test tests/*.test.*
+          python3 scripts/test_gdp_data.py
       - uses: actions/configure-pages@v5
       - name: Site size
         run: du -sh site

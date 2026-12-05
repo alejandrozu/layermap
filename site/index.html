@@ -342,7 +342,7 @@ body.sheet #menu .mh button{display:block}
     <p class="credit">Satellite: <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless 2024 by EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0 — about 500 m per pixel over all land, 250 m where people live, 120 m in populated regions and 60 m in the big metro areas. Elevation: NASA/METI ASTER GDEM via NASA GIBS (≈1 km). Rivers &amp; lakes: Natural Earth. Settlements: GHSL GHS-SMOD 2020, Degree of Urbanisation (European Commission JRC, CC BY 4.0), 1 km; sparse cells shown only where GHS-POP counts at least one person.</p>
   </div>
   <div id="popPop" role="dialog" aria-label="Data and legend">
-    <div class="mh"><div><b>Data &amp; legend</b><small>population (latest census), area and density</small></div><button id="popClose" aria-label="Close">✕</button></div>
+    <div class="mh"><div><b>Data &amp; legend</b><small>population, area, density and GDP PPP per capita</small></div><button id="popClose" aria-label="Close">✕</button></div>
     <div class="seg ptabs" id="ptabs"><button data-tab="map" class="on">On the map</button><button data-tab="color">Color by data</button><button data-tab="legend">Legend</button></div>
     <div class="ptab" data-tab="map">
       <div class="lyr">
@@ -350,7 +350,7 @@ body.sheet #menu .mh button{display:block}
       </div>
       <div class="lyr">
         <label class="lrow"><span class="lname">Numbers<small>printed inside each area, also in pictures</small></span><input type="checkbox" class="switch" id="popLabels" aria-label="Numbers on the map"></label>
-        <div class="prow" style="margin-top:9px"><div class="seg pseg" id="popMetric" style="margin:0;flex:1"><button data-m="pop" class="on">Population</button><button data-m="dens">Density</button><button data-m="area">Area</button></div><button class="abbtn" id="popUpdate" title="Put each number back at the middle of its area (after cracking, merging or combining)">Update</button></div>
+        <div class="prow" style="margin-top:9px"><div class="seg pseg" id="popMetric" style="margin:0;flex:1"><button data-m="pop" class="on">Population</button><button data-m="dens">Density</button><button data-m="area">Area</button><button data-m="gdp">GDP PPP/capita</button></div><button class="abbtn" id="popUpdate" title="Put each number back at the middle of its area (after cracking, merging or combining)">Update</button></div>
       </div>
       <div class="lyr">
         <div class="lname">Units<small>for area and density</small></div>
@@ -367,7 +367,15 @@ body.sheet #menu .mh button{display:block}
     <div class="ptab" data-tab="color" hidden>
       <div class="lyr">
         <div class="lname">Color the map<small>every area on the map, split into classes</small></div>
-        <div class="seg pseg" id="choroMetric" style="margin:9px 0 2px"><button data-m="pop" class="on" title="Color by how many people live in each area">By population</button><button data-m="dens" title="Color by population density">By density</button></div>
+        <div class="seg pseg" id="choroMetric" style="margin:9px 0 2px"><button data-m="pop" class="on" title="Color by how many people live in each area">By population</button><button data-m="dens" title="Color by population density">By density</button><button data-m="gdp" title="Color by GDP at purchasing power parity per person">GDP PPP/capita</button></div>
+        <div id="gdpControls" hidden style="margin:12px 0">
+          <label for="gdpDataset">GDP data source</label>
+          <select id="gdpDataset" class="inp" style="width:100%;margin-top:6px;font-size:14px"><option value="global2024">Global estimates · 2024</option><option value="oecd">OECD regional statistics</option><option value="usbea2024">U.S. counties and states · BEA 2024</option></select>
+          <label class="lsub" style="margin-left:0"><input type="checkbox" id="gdpParent"> Use a parent-region value where local GDP is unavailable</label>
+          <p class="hint" id="gdpCoverage" aria-live="polite"></p>
+          <p class="hint" id="gdpSource"></p>
+          <p class="hint">Missing local data stays uncoloured unless parent values are enabled. Combined areas have no GDP value without compatible population weights.</p>
+        </div>
         <div class="prow"><span>Classes</span><input type="range" id="popK" min="3" max="15" step="1" aria-label="Number of classes"><output id="popKV"></output></div>
         <div class="schemes" id="popSchemes"></div>
         <label class="lsub" style="margin-left:0"><input type="checkbox" id="popView"> Only the areas in view</label>
@@ -482,6 +490,7 @@ body.sheet #menu .mh button{display:block}
 </main>
 </div>
 <div id="modal"><div class="box"></div></div>
+<script src="gdp-model.js"></script>
 <script>
 'use strict';
 /* ========================== utilities ========================== */
@@ -730,14 +739,14 @@ let touchUI = false, narrowUI = false;
 const brushable = () => (mode === 'crack' && tools.crack === 'combine') || mode === 'delete' || mode === 'color';
 const brushOn = () => !!S.brush && brushable();
 let display = [];
-let S = { ocean: '#b9d3e6', land: '#e4e0d6', border: '#ffffff', borderW: 0.7, emph: true, legend: true, satOn: false, satOp: 85, satSea: true, elevOn: false, elevOp: 65, urbOn: false, urbOp: 75, popOn: false, popLabels: false, popMetric: 'pop', choroMetric: 'pop', popK: 6, popScheme: 'census', brush: false, brushR: 14, bmode: null, regionW: 2.4, names: false, comboNames: 'list', units: 'metric', legStats: [] };
+let S = { ocean: '#b9d3e6', land: '#e4e0d6', border: '#ffffff', borderW: 0.7, emph: true, legend: true, satOn: false, satOp: 85, satSea: true, elevOn: false, elevOp: 65, urbOn: false, urbOp: 75, popOn: false, popLabels: false, popMetric: 'pop', choroMetric: 'pop', choroView: false, gdpDataset: 'global2024', gdpParent: false, popK: 6, popScheme: 'census', brush: false, brushR: 14, bmode: null, regionW: 2.4, names: false, comboNames: 'list', units: 'metric', legStats: [] };
 let legend = { title: 'Legend', labels: {}, order: [], pos: [0.02, 0.62] };
 let palette = ['#e07a5f', '#3d405b', '#81b29a', '#f2cc8f', '#5e8bc0', '#c06c84', '#6c5b7b', '#f4a261', '#2a9d8f', '#e9c46a', '#264653', '#b56576'];
 let active = '#e07a5f';
 let mode = 'crack';
 
 let outlines = []; // cracked nodes with their height (levels cracked beneath them)
-function recompute() {
+function recompute(opts = {}) {
   display = []; outlines = [];
   const walk = n => {
     if (state.cracked.has(n.id) && n.kids && n.kids.length) {
@@ -787,6 +796,7 @@ function recompute() {
   const ids = new Set(display.map(n => n.id));
   for (const id of [...sel]) if (!ids.has(id)) sel.delete(id);
   updateCombineUI();
+  syncGDPTopology(opts);
   syncLegend();
   scheduleSave();
 }
@@ -1048,8 +1058,8 @@ function snap() { return { c: [...state.cracked], d: [...state.deleted], k: [...
 function restore(s) {
   state.cracked = new Set(s.c); state.deleted = new Set(s.d); state.colors = new Map(s.k); state.combos = new Map((s.x || []).map(([i, r]) => [i, { n: r.n, m: [...r.m], auto: r.auto }]));
   state.renames = new Map(s.r || []); applyRenames(); closeRename();
-  if (s.L) { const L = JSON.parse(s.L); legend.labels = L.labels; legend.title = L.title; legend.order = L.order; legend.choro = L.choro; if (L.choro && L.choro.k) S.popK = L.choro.k; if (L.choro && L.choro.metric) S.choroMetric = L.choro.metric; if (document.activeElement !== $('#legend .lt')) $('#legend .lt').textContent = legend.title; }
-  recompute(); requestRender(true); if (typeof syncPopUI === 'function') syncPopUI();
+  if (s.L) { const L = JSON.parse(s.L); legend.labels = L.labels; legend.title = L.title; legend.order = L.order; legend.choro = L.choro; if (L.choro && L.choro.k) S.popK = L.choro.k; if (L.choro && L.choro.metric) S.choroMetric = L.choro.metric; if (L.choro && typeof L.choro.view === 'boolean') S.choroView = L.choro.view; if (L.choro && L.choro.metric === 'gdp') { if (L.choro.gdpDataset) S.gdpDataset = L.choro.gdpDataset; S.gdpParent = !!L.choro.gdpParent; } if (document.activeElement !== $('#legend .lt')) $('#legend .lt').textContent = legend.title; }
+  recompute({ preserveColors: true }); requestRender(true); if (typeof syncPopUI === 'function') syncPopUI();
 }
 function pushUndo() { undoStack.push(snap()); if (undoStack.length > 150) undoStack.shift(); redoStack.length = 0; updUndo(); }
 function updUndo() { $('#undo').disabled = !undoStack.length; $('#redo').disabled = !redoStack.length; }
@@ -2286,15 +2296,126 @@ function updateCombos(quiet) { // the Update button: re-centre the numbers of co
   popCache.clear(); requestRender(true);
   if (!quiet) toast(k ? `Updated ${k} combined area${k > 1 ? 's' : ''}` : 'Numbers are up to date');
 }
-function popLine(n) {
+/* GDP PPP values retain their provider, year and geographic scope. */
+const GDP_CONFIG = {
+  global2024: { file: 'data/gdp-global-2024.json', label: 'Global estimates', description: 'Harmonized regional series and modeled estimates; local values are not all directly reported.' },
+  oecd: { file: 'data/gdp-oecd.json', label: 'OECD regional statistics', description: 'Official regional GDP series; observation years are shown with each value.' },
+  usbea2024: { file: 'data/gdp-us-bea-2024.json', label: 'U.S. counties and states', description: 'Official county and state GDP divided by same-year population. Uses U.S. national PPP, with no regional price adjustment.' }
+};
+const GDP_CACHE = new Map(), GDP_PENDING = new Map();
+function gdpKey() { return GDP_CONFIG[S.gdpDataset] ? S.gdpDataset : 'global2024'; }
+function currentGDP() { return GDP_CACHE.get(gdpKey()); }
+function gdpOf(n) { return LayerMapGDP.lookup(currentGDP(), n, !!S.gdpParent); }
+function gdpPeriod(d) {
+  if (d.year) return String(d.year);
+  const years = [...new Set(Object.values(d.values).map(r => +r.year).filter(Number.isFinite))].sort((a,b) => a-b);
+  return years.length ? years[0] === years[years.length-1] ? String(years[0]) : years[0] + '–' + years[years.length-1] : 'source years';
+}
+async function loadGDP(key = gdpKey()) {
+  if (GDP_CACHE.has(key)) return GDP_CACHE.get(key);
+  if (GDP_PENDING.has(key)) return GDP_PENDING.get(key);
+  const pending = fetchJSON(GDP_CONFIG[key].file).then(data => {
+    if (!data.values || !data.unit || !data.source || !data.source.name || !data.source.url) throw new Error('Invalid GDP dataset');
+    GDP_CACHE.set(key, data); GDP_PENDING.delete(key);
+    if (gdpTopologyPending.size && legend.choro && legend.choro.metric === 'gdp' && (legend.choro.gdpDataset || gdpKey()) === key) { syncGDPTopology(); syncLegend(); scheduleSave(); }
+    syncGDPUI(); requestRender(true);
+    return data;
+  }).catch(error => {
+    GDP_PENDING.delete(key); if (key === gdpKey()) $('#gdpCoverage').textContent = 'GDP data could not be loaded. Try again.';
+    console.error(error); return null;
+  });
+  GDP_PENDING.set(key, pending); return pending;
+}
+// Geometry operations must not turn a parent or combined area's class colour
+// into an unsupported local GDP claim. Reuse the saved class boundaries, rather
+// than inventing a new value or changing the scale every time an area is split.
+let gdpTopologyIds = new Set();
+const gdpTopologyPending = new Set();
+function syncGDPTopology(opts = {}) {
+  const shown = new Set(display.map(n => n.id));
+  const changed = shown.size !== gdpTopologyIds.size || [...shown].some(id => !gdpTopologyIds.has(id));
+  if (changed) choroRun++;
+  const previous = gdpTopologyIds; gdpTopologyIds = shown;
+  // Imported files, undo snapshots and an explicit colour operation already
+  // contain the user's chosen colours, including deliberately uncoloured areas.
+  if (opts.preserveColors) { gdpTopologyPending.clear(); return; }
+  const choro = legend.choro;
+  if (!choro || choro.metric !== 'gdp') { gdpTopologyPending.clear(); return; }
+  for (const id of shown) if (!previous.has(id)) gdpTopologyPending.add(id);
+  for (const id of gdpTopologyPending) if (!shown.has(id)) gdpTopologyPending.delete(id);
+  const data = GDP_CACHE.get(choro.gdpDataset || gdpKey());
+  const classes = new Set(choro.cols), breaks = choro.breaks;
+  const hasBreaks = Array.isArray(breaks) && breaks.length === choro.cols.length - 1 && breaks.every(Number.isFinite);
+  const inScope = n => {
+    if (!choro.view) return true;
+    const b = ensurePath(n).bbox, lonMin = view.lon - W / 2 / view.s, lonMax = view.lon + W / 2 / view.s, latMin = view.lat - H / 2 / view.s, latMax = view.lat + H / 2 / view.s;
+    for (let o = -360; o <= 360; o += 360) if (!(b[2] + o < lonMin || b[0] + o > lonMax || b[3] < latMin || b[1] > latMax)) return true;
+    return false;
+  };
+  for (const n of display) {
+    if (!gdpTopologyPending.has(n.id)) continue;
+    const color = state.colors.get(n.id), classColor = classes.has(color);
+    if (state.deleted.has(n.id) || !inScope(n)) { if (classColor) state.colors.delete(n.id); gdpTopologyPending.delete(n.id); continue; }
+    // Never retain a copied class colour while its local value is unknown.
+    // Only genuinely new areas remain queued for this dataset's arrival.
+    if (!data) { if (classColor) state.colors.delete(n.id); continue; }
+    const row = LayerMapGDP.lookup(data, n, !!choro.gdpParent);
+    if (!row || !hasBreaks) { if (classColor) state.colors.delete(n.id); gdpTopologyPending.delete(n.id); continue; }
+    if (!color || classColor) {
+      let k = 0; while (k < breaks.length && row.value >= breaks[k]) k++;
+      state.colors.set(n.id, choro.cols[k]);
+    }
+    gdpTopologyPending.delete(n.id);
+  }
+  syncGDPUI();
+}
+function syncGDPUI() {
+  const on = S.choroMetric === 'gdp' || (S.popLabels && S.popMetric === 'gdp');
+  $('#gdpControls').hidden = !on;
+  $('#gdpDataset').value = gdpKey(); $('#gdpParent').checked = !!S.gdpParent;
+  if (!on) return;
+  const data = currentGDP();
+  if (!data) { $('#gdpCoverage').textContent = 'Loading GDP data…'; $('#gdpSource').textContent = ''; return; }
+  const visible = display.filter(n => !state.deleted.has(n.id));
+  let direct = 0, inherited = 0;
+  for (const n of visible) { const row = gdpOf(n); if (row) { if (row.inherited) inherited++; else direct++; } }
+  $('#gdpCoverage').textContent = `${direct} of ${visible.length} displayed areas have matching GDP data` + (inherited ? `; ${inherited} use an explicitly enabled parent value` : '') + '.';
+  $('#gdpSource').textContent = `${data.source.name}. ${gdpPeriod(data)}; ${data.unit}. ${GDP_CONFIG[gdpKey()].description || ''} Statistical and map boundaries can differ. `;
+  const link = document.createElement('a'); link.textContent = 'Source data'; link.href = data.source.url; link.target = '_blank'; link.rel = 'noopener'; $('#gdpSource').appendChild(link);
+}
+function gdpDescription(n) {
+  const row = gdpOf(n), data = currentGDP();
+  if (!row || !data) return 'GDP PPP/capita: no matching local data';
+  return `GDP PPP/capita ${Math.round(row.value).toLocaleString('en')} (${row.year}; ${data.unit}) · ${row.method}` + (row.inherited ? ` · parent value: ${row.areaName}` : '');
+}
+async function changeGDPSource() {
+  S.gdpDataset = $('#gdpDataset').value; S.gdpParent = $('#gdpParent').checked;
+  choroRun++;
+  const key = gdpKey(), parent = !!S.gdpParent, metric = S.choroMetric;
+  syncGDPUI(); scheduleSave();
+  if (await loadGDP(key)) {
+    if (key !== gdpKey() || parent !== !!S.gdpParent || metric !== S.choroMetric) return;
+    if (legend.choro && legend.choro.metric === 'gdp' && S.choroMetric === 'gdp') await applyChoropleth();
+    syncPopUI(); requestRender(true);
+  }
+}
+$('#gdpDataset').onchange = changeGDPSource;
+$('#gdpParent').onchange = changeGDPSource;
+
+function populationLine(n) {
   if (!POP) return '';
   const p = popOf(n); if (!p) return '';
   const area = p.km2 ? 'Area ' + fmtArea(p.km2) : '';
   if (!S.popOn) return area;
   return `Population ${fmtPop(p.v)}${p.km2 ? ' · ' + fmtDens(p.v / p.km2) + '/' + aUnit() : ''}${area ? ' · ' + area : ''} · ${p.src}`;
 }
+function popLine(n) {
+  const line = populationLine(n);
+  return S.choroMetric === 'gdp' || (S.popLabels && S.popMetric === 'gdp') ? [line, gdpDescription(n)].filter(Boolean).join(' · ') : line;
+}
 function popLabelsOn() { return S.popLabels && POP; }
-function numText(p) { // the number printed in an area: its population, density or size, in the chosen units
+function numText(p, n) {
+  if (S.popMetric === 'gdp') { const row = gdpOf(n); return row ? '$' + fmtPop(row.value) : null; } // the number printed in an area: its population, density or size, in the chosen units
   if (S.popMetric === 'area') return p.km2 ? fmtArea(p.km2) : null;
   if (S.popMetric === 'dens') return p.km2 ? fmtDens(p.v / p.km2) + '/' + aUnit() : null;
   return fmtPop(p.v);
@@ -2313,7 +2434,7 @@ function drawPopLabels(c, w, h, dpr, v, fr, nums = true, names = false, hits = n
     const p = popOf(n); if (!p || !p.pt) continue;
     const lines = [];
     if (names && n.name) lines.push({ k: 'name', t: n.name });
-    if (nums) { const t = numText(p); if (t) lines.push({ k: 'num', t }); }
+    if (nums) { const t = numText(p, n); if (t) lines.push({ k: 'num', t }); }
     if (!lines.length) continue;
     const X = w / 2 + (p.pt[0] + cp.ox - v.lon) * v.s, Y = h / 2 - (p.pt[1] - v.lat) * v.s;
     if (X < -60 || X > w + 60 || Y < -30 || Y > h + 30) continue;
@@ -2378,42 +2499,47 @@ function popBreaks(vals, k) {
   return best;
 }
 const fmtBreak = x => x < 1000 ? String(+x.toPrecision(3)) : fmtPop(x);
-let choroUndoArmed = true; // one undo step per slider drag, not one per notch
+let choroUndoArmed = true, choroRun = 0; // one undo step per slider drag, not one per notch
 async function applyChoropleth(opts = {}) {
-  await loadPop(); if (!POP) return;
-  await popReady(display.filter(n => !state.deleted.has(n.id)));
-  const dens = S.choroMetric === 'dens', onlyView = $('#popView').checked;
+  const run = ++choroRun, metric = S.choroMetric, source = gdpKey(), parent = !!S.gdpParent;
+  const isGDP = metric === 'gdp', dens = metric === 'dens', onlyView = !!S.choroView, want = Math.max(3, Math.min(15, S.popK)), units = S.units;
+  const current = () => run === choroRun && metric === S.choroMetric && onlyView === !!S.choroView && want === Math.max(3, Math.min(15, S.popK)) && units === S.units && (!isGDP || (source === gdpKey() && parent === !!S.gdpParent));
+  const gd = isGDP ? await loadGDP(source) : null;
+  if (!current()) return;
+  if (isGDP && !gd) { toast('GDP data could not be loaded'); return; }
+  if (!isGDP) {
+    await loadPop(); if (!current() || !POP) return;
+    await popReady(display.filter(n => !state.deleted.has(n.id)));
+    if (!current()) return;
+  }
   const lonMin = view.lon - W / 2 / view.s, lonMax = view.lon + W / 2 / view.s, latMin = view.lat - H / 2 / view.s, latMax = view.lat + H / 2 / view.s;
   const inView = n => { const b = n.bbox; for (let o = -360; o <= 360; o += 360) if (!(b[2] + o < lonMin || b[0] + o > lonMax || b[3] < latMin || b[1] > latMax)) return true; return false; };
   const items = [];
   for (const n of display) {
     if (state.deleted.has(n.id) || (onlyView && !inView(ensurePath(n)))) continue;
-    const p = popOf(n); if (!p) continue;
-    const val = dens ? (p.km2 ? toDens(p.v / p.km2) : null) : p.v;
-    if (val != null) items.push([n, val]);
+    const p = isGDP ? null : popOf(n);
+    const val = isGDP ? (LayerMapGDP.lookup(gd, n, parent)?.value ?? null) : !p ? null : dens ? (p.km2 ? toDens(p.v / p.km2) : null) : p.v;
+    if (val != null && Number.isFinite(val)) items.push([n, val]);
   }
-  if (items.length < 2) { if (!opts.quiet) toast('Crack the map into a few areas first'); return; }
-  const vals = items.map(x => x[1]).sort((a, b) => a - b);
-  const want = Math.max(3, Math.min(15, S.popK));
-  const br = popBreaks(vals, Math.min(want, items.length)), k = br.length + 1;
-  const cols = ramp(SCHEMES.census, k);
+  if (!items.length && !isGDP && (!legend.choro || legend.choro.metric !== 'gdp')) { if (!opts.quiet) toast('Crack the map into a few areas first'); syncGDPUI(); return; }
+  const vals = items.map(x => x[1]).sort((a,b) => a-b);
+  const br = items.length > 1 ? popBreaks(vals, Math.min(want,items.length)) : [], k = items.length ? br.length+1 : 0, cols = k ? ramp(SCHEMES.census,k) : [];
   if (opts.undo !== false) pushUndo();
-  // colours left over from the previous population colouring are cleared first, so no stale class survives
   const prev = new Set(legend.choro ? legend.choro.cols : []), got = new Set(items.map(x => x[0].id));
-  if (prev.size) for (const n of display) if (!got.has(n.id) && prev.has(state.colors.get(n.id))) state.colors.delete(n.id);
-  for (const [n, val] of items) { let c = 0; while (c < br.length && val >= br[c]) c++; state.colors.set(n.id, cols[c]); }
-  const unit = dens ? '/' + aUnit() : '';
+  const replacedGDP = legend.choro && legend.choro.metric === 'gdp';
+  if (replacedGDP) for (const [id, color] of state.colors) if (prev.has(color)) state.colors.delete(id);
+  for (const n of display) if (!state.deleted.has(n.id) && !got.has(n.id) && (!onlyView || inView(ensurePath(n))) && (isGDP || prev.has(state.colors.get(n.id)))) state.colors.delete(n.id);
+  for (const [n,val] of items) { let c=0; while(c<br.length && val>=br[c]) c++; state.colors.set(n.id,cols[c]); }
+  const unit = dens ? '/'+aUnit() : '', fmt = value => (isGDP ? '$' : '')+fmtBreak(value);
   for (const c of prev) if (!cols.includes(c)) delete legend.labels[c];
-  cols.forEach((c, i) => {
-    legend.labels[c] = k === 1 ? 'all' : i === 0 ? 'under ' + fmtBreak(br[0]) + unit : i === k - 1 ? fmtBreak(br[k - 2]) + unit + ' and more' : fmtBreak(br[i - 1]) + ' – ' + fmtBreak(br[i]) + unit;
-  });
-  legend.order = [...cols.slice().reverse(), ...legend.order.filter(c => !cols.includes(c) && !prev.has(c))];
-  legend.title = dens ? 'Density (people per ' + aUnit() + ')' : 'Population';
-  if (document.activeElement !== $('#legend .lt')) $('#legend .lt').textContent = legend.title;
-  legend.choro = { cols, metric: S.choroMetric, k: want, got: k, view: onlyView, units: S.units };
-  if (!S.legend) { S.legend = true; $('#showLegend').checked = true; }
-  recompute(); requestRender(true); syncLegend(true); scheduleSave(); syncPopUI();
-  if (!opts.quiet) toast(`Colored ${items.length} areas by ${dens ? 'density' : 'population'} into ${k} classes` + (k < want ? ` (only ${k} distinct groups in this data)` : ''));
+  cols.forEach((c,i) => { legend.labels[c] = k===1 ? 'all' : i===0 ? 'under '+fmt(br[0])+unit : i===k-1 ? fmt(br[k-2])+unit+' and more' : fmt(br[i-1])+' – '+fmt(br[i])+unit; });
+  legend.order = [...cols.slice().reverse(),...legend.order.filter(c=>!cols.includes(c)&&!prev.has(c))];
+  legend.title = (isGDP ? 'GDP PPP per capita · '+gdpPeriod(gd)+' ('+gd.unit+')' : dens ? 'Density (people per '+aUnit()+')' : 'Population') + (!items.length ? ' · no matching data' : '');
+  if (document.activeElement !== $('#legend .lt')) $('#legend .lt').textContent=legend.title;
+  legend.choro = { cols, breaks:[...br], metric, k:want, got:k, view:onlyView, units, ...(isGDP ? {gdpDataset:source,gdpParent:parent} : {}) };
+  if (!S.legend) { S.legend=true; $('#showLegend').checked=true; }
+  recompute({ preserveColors: true }); requestRender(true); syncLegend(true); scheduleSave(); syncPopUI();
+  if (!opts.quiet) toast(!items.length ? 'No displayed areas have matching data for this source. Previous data classes were cleared.' : `Colored ${items.length} areas by ${isGDP ? 'GDP PPP per capita' : dens ? 'density' : 'population'} into ${k} classes`+(k<want ? ` (only ${k} distinct groups in this data)` : ''));
   return k;
 }
 // is the map currently coloured by population? (a later manual repaint of every class switches it off)
@@ -2429,9 +2555,10 @@ function syncPopUI() {
   document.querySelectorAll('#choroMetric button').forEach(b => b.classList.toggle('on', b.dataset.m === S.choroMetric));
   fixLegStats(); document.querySelectorAll('.legStats button').forEach(b => b.classList.toggle('on', S.legStats.includes(b.dataset.m)));
   $('#popK').value = S.popK; $('#popKV').textContent = S.popK;
-  const live = choroActive(); $('#popApply').textContent = live ? 'Recolor the map' : S.choroMetric === 'dens' ? 'Color the map by density' : 'Color the map by population';
+  $('#popView').checked = !!S.choroView;
+  const live = choroActive(); $('#popApply').textContent = live ? 'Recolor the map' : S.choroMetric === 'gdp' ? 'Color the map by GDP PPP per capita' : S.choroMetric === 'dens' ? 'Color the map by density' : 'Color the map by population';
   $('#popLive').hidden = !live;
-  if (live) { const g = legend.choro.got || legend.choro.cols.length; $('#popLive').textContent = `Colored by ${legend.choro.metric === 'dens' ? 'density' : 'population'} in ${g} classes` + (g < S.popK ? ` (the data has no clean split into ${S.popK})` : '') + '. The switch and the slider recolor the map and the legend; Update also recounts after you crack, merge or combine.'; }
+  if (live) { const g = legend.choro.got || legend.choro.cols.length; $('#popLive').textContent = `Colored by ${legend.choro.metric === 'gdp' ? 'GDP PPP per capita' : legend.choro.metric === 'dens' ? 'density' : 'population'} in ${g} classes` + (g < S.popK ? ` (the data has no clean split into ${S.popK})` : '') + '. The switch and the slider recolor the map and the legend; Update also recounts after you crack, merge or combine.'; }
   const sc = $('#popSchemes');
   if (!sc.children.length) for (const [name, st] of Object.entries(SCHEMES)) {
     const d = document.createElement('div'); d.className = 'scheme'; d.dataset.s = name; d.title = name;
@@ -2440,6 +2567,8 @@ function syncPopUI() {
   }
   sc.querySelectorAll('.scheme').forEach(d => { d.style.background = `linear-gradient(90deg,${ramp(SCHEMES[d.dataset.s], Math.max(3, S.popK)).map((c, i, a) => c + ' ' + (100 * i / a.length) + '%,' + c + ' ' + (100 * (i + 1) / a.length) + '%').join(',')})`; });
   if (S.popOn || S.popLabels || S.names) loadPop();
+  if (S.choroMetric === 'gdp' || (S.popLabels && S.popMetric === 'gdp')) loadGDP();
+  syncGDPUI();
 }
 $('#popOn').onchange = e => { S.popOn = e.target.checked; syncPopUI(); scheduleSave(); };
 $('#popLabels').onchange = e => { S.popLabels = e.target.checked; syncPopUI(); scheduleSave(); requestRender(true); };
@@ -2466,6 +2595,7 @@ $('#popK').oninput = e => {
 };
 $('#popK').onchange = () => { choroUndoArmed = true; };
 $('#popApply').onclick = () => applyChoropleth();
+$('#popView').onchange = e => { S.choroView = e.target.checked; choroRun++; scheduleSave(); };
 $('#popUpdate').onclick = async () => {
   await loadPop(); await popReady(display); updateCombos(true);
   const k = choroActive() ? await applyChoropleth({ quiet: true }) : 0;
@@ -2892,39 +3022,114 @@ $('#expPic').onclick = pictureDialog;
 
 /* ========================== save / load ========================== */
 function project() {
-  return { app: 'layermap', v: 1, cracked: [...state.cracked], deleted: [...state.deleted], colors: Object.fromEntries(state.colors), combos: [...state.combos], renames: Object.fromEntries(state.renames), style: S, legend, palette, active, view: { ...view }, ...(curMap ? { fromMap: curMap } : {}) };
+  return { app: 'layermap', v: 1, cracked: [...state.cracked], deleted: [...state.deleted], colors: Object.fromEntries(state.colors), combos: [...state.combos], renames: Object.fromEntries(state.renames), style: S, legend, palette, active, editor: { mode, tools: { ...tools } }, view: { ...view }, ...(curMap ? { fromMap: curMap } : {}) };
 }
 let saveT;
 function scheduleSave() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('layermap.v1', JSON.stringify(project())); } catch (e) { } }, 400); }
-async function applyProject(p) {
+async function applyProject(p, opts = {}) {
   if (!p || !['layermap', 'crackmap'].includes(p.app)) throw new Error('Not a Layermap file');
-  // which country levels must be loaded
-  const need = new Map();
-  for (const id of p.cracked || []) {
-    if (id === 'W' || id.startsWith('R:')) continue;
-    const parts = id.split(':'), cid = parts[0], L = parts.length === 3 ? +parts[1] + 1 : 1;
-    if (INDEX.c[cid]) need.set(cid, Math.max(need.get(cid) || 0, L));
+  if (p.v != null && p.v !== 1) throw new Error('Unsupported Layermap file version');
+  // Validate and load the entire saved map before replacing the current one.
+  const list = (v, name) => { if (v == null) return []; if (!Array.isArray(v)) throw new Error('Invalid ' + name); return v; };
+  const record = (v, name) => { if (v == null) return {}; if (typeof v !== 'object' || Array.isArray(v)) throw new Error('Invalid ' + name); return v; };
+  const ids = (v, name) => list(v, name).map(id => { if (typeof id !== 'string' || !id) throw new Error('Invalid ' + name); return id; });
+  const textEntries = (v, name) => Object.entries(record(v, name)).map(([id, value]) => {
+    if (!id || typeof value !== 'string' || !value.trim()) throw new Error('Invalid ' + name);
+    return [id, value];
+  });
+  const cracked = ids(p.cracked, 'regions'), deleted = ids(p.deleted, 'deleted regions');
+  const colors = textEntries(p.colors, 'colors'), renames = textEntries(p.renames, 'names');
+  const combos = list(p.combos, 'combined areas').map(entry => {
+    if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string' || !entry[0]) throw new Error('Invalid combined area');
+    const r = record(entry[1], 'combined area'), members = ids(r.m, 'combined area members');
+    if (typeof r.n !== 'string' || new Set(members).size < 2 || new Set(members).size !== members.length) throw new Error('Invalid combined area');
+    return [entry[0], { ...r, m: members }];
+  });
+  const comboIds = new Set(combos.map(([id]) => id));
+  if (comboIds.size !== combos.length) throw new Error('Duplicate combined area');
+  if ([...comboIds].some(id => nodes.has(id))) throw new Error('Combined area conflicts with an existing region');
+  const style = record(p.style, 'style'), savedLegend = record(p.legend, 'legend');
+  const nextStyle = { ...S, ...style };
+  if (!Object.hasOwn(style, 'choroView')) nextStyle.choroView = !!(savedLegend.choro && savedLegend.choro.view);
+  if (typeof nextStyle.choroView !== 'boolean') throw new Error('Invalid coloring scope');
+  if (savedLegend.choro && savedLegend.choro.metric === 'gdp') {
+    if (!Object.hasOwn(style, 'gdpDataset') && savedLegend.choro.gdpDataset) nextStyle.gdpDataset = savedLegend.choro.gdpDataset;
+    if (!Object.hasOwn(style, 'gdpParent')) nextStyle.gdpParent = !!savedLegend.choro.gdpParent;
   }
-  await Promise.all([...need].map(([cid, L]) => ensureLevels(cid, L, (p.cracked || []).filter(id => id.startsWith(cid + ':'))).catch(() => { })));
+  const editor = record(p.editor, 'editor settings'), nextMode = editor.mode == null ? mode : editor.mode;
+  const nextTools = { ...tools, ...record(editor.tools, 'editor tools') };
+  if (!['crack', 'delete', 'color'].includes(nextMode) || !['crack', 'merge', 'combine'].includes(nextTools.crack) || !['tap', 'except'].includes(nextTools.delete) || !['tap', 'erase'].includes(nextTools.color)) throw new Error('Invalid editor settings');
+  const nextLegend = { title: 'Legend', labels: {}, order: [], pos: [0.02, 0.62], ...savedLegend };
+  if (typeof nextLegend.title !== 'string') throw new Error('Invalid legend title');
+  nextLegend.labels = Object.fromEntries(Object.entries(record(nextLegend.labels, 'legend labels')).map(([color, value]) => {
+    if (typeof value !== 'string') throw new Error('Invalid legend label'); return [color, value];
+  }));
+  nextLegend.order = ids(nextLegend.order, 'legend order');
+  if (!Array.isArray(nextLegend.pos) || nextLegend.pos.length !== 2 || !nextLegend.pos.every(Number.isFinite)) throw new Error('Invalid legend position');
+  nextLegend.pos = [...nextLegend.pos];
+  if (nextLegend.choro != null) {
+    const choro = record(nextLegend.choro, 'choropleth');
+    nextLegend.choro = { ...choro, cols: ids(choro.cols, 'choropleth colors') };
+  }
+  const nextPalette = p.palette == null ? [...palette] : ids(p.palette, 'palette');
+  const nextActive = p.active == null ? active : p.active;
+  if (typeof nextActive !== 'string' || !nextActive.trim()) throw new Error('Invalid active color');
+  const nextView = { ...view, ...record(p.view, 'view') };
+  if (![nextView.lon, nextView.lat, nextView.s].every(Number.isFinite) || nextView.s <= 0) throw new Error('Invalid map view');
+  const regionRefs = new Set([...cracked, ...deleted, ...colors.map(([id]) => id), ...renames.map(([id]) => id), ...combos.flatMap(([, r]) => r.m)]);
+  const members = new Set();
+  for (const [, r] of combos) for (const id of r.m) {
+    if (comboIds.has(id) || members.has(id)) throw new Error('Invalid combined area members');
+    members.add(id);
+  }
+  const need = new Map();
+  for (const id of regionRefs) {
+    if (comboIds.has(id)) continue;
+    const match = /^([^:]+):(\d+):(\d+)$/.exec(id);
+    if (match) {
+      const [, cid, levelText, indexText] = match, level = +levelText, index = +indexText, entry = INDEX.c[cid];
+      if (!entry || level < 1 || level > entry.L.length || (entry.N && index >= entry.N[level - 1])) throw new Error('Unknown saved region: ' + id);
+      const L = Math.min(entry.L.length, level + (cracked.includes(id) ? 1 : 0));
+      need.set(cid, Math.max(need.get(cid) || 0, L));
+    } else if (INDEX.c[id] && cracked.includes(id)) need.set(id, Math.max(need.get(id) || 0, 1));
+    else if (!nodes.has(id)) throw new Error('Unknown saved region: ' + id);
+  }
+  await Promise.all([...need].map(async ([cid, L]) => {
+    const hints = [...regionRefs].filter(id => id.startsWith(cid + ':'));
+    await ensureLevels(cid, L, hints);
+    // A hidden saved region can refer to a partition whose parent was never opened.
+    if (hints.some(id => !nodes.has(id))) await ensureLevels(cid, L);
+  }));
+  for (const id of regionRefs) if (!nodes.has(id) && !comboIds.has(id)) throw new Error('Could not restore saved region: ' + id);
+  if (cracked.some(id => comboIds.has(id))) throw new Error('Invalid cracked region');
+  const nextCracked = new Set(cracked);
+  for (const id of members) {
+    const n = nodes.get(id);
+    for (let a = n.parent; a; a = a.parent) if (!nextCracked.has(a.id)) throw new Error('Combined area member is not visible: ' + id);
+    if (nextCracked.has(id) && n.kids && n.kids.length) throw new Error('Combined area member is not visible: ' + id);
+  }
+  if (opts.undo) pushUndo();
+  clearTimeout(choroT); choroUndoArmed = true; choroRun++;
   for (const n of nodes.values()) if (n.kind === 'sub' || n.kind === 'country') n.kidsReady = n.kidsReady || !!(n.kids && n.kids.length);
-  state.cracked = new Set((p.cracked || []).filter(id => nodes.has(id)));
-  state.deleted = new Set((p.deleted || []).filter(id => nodes.has(id) || (p.combos || []).some(c => c[0] === id)));
-  state.combos = new Map((p.combos || []).filter(([id, r]) => r && r.m && r.m.every(x => nodes.has(x))));
+  state.cracked = nextCracked;
+  state.deleted = new Set(deleted);
+  state.combos = new Map(combos);
   comboSeq = 1 + Math.max(0, ...[...state.combos.keys()].map(k => +k.split(':')[1] || 0));
-  state.renames = new Map(Object.entries(p.renames || {}).filter(([, v]) => typeof v === 'string' && v.trim()).map(([k, v]) => [k, v.slice(0, 80)])); applyRenames(); closeRename();
-  state.colors = new Map(Object.entries(p.colors || {}).filter(([id]) => nodes.has(id) || state.combos.has(id)));
-  if (p.style) S = Object.assign(S, p.style);
+  state.renames = new Map(renames.map(([k, v]) => [k, v.slice(0, 80)])); applyRenames(); closeRename();
+  state.colors = new Map(colors);
+  S = nextStyle;
   if (S.areaLabels) { if (!S.popLabels) { S.popLabels = true; S.popMetric = 'area'; } } delete S.areaLabels; // the short-lived separate area switch
-  if (!['pop', 'dens', 'area'].includes(S.popMetric)) S.popMetric = 'pop';
+  if (!['pop', 'dens', 'area', 'gdp'].includes(S.popMetric)) S.popMetric = 'pop';
   fixLegStats();
   S.popK = Math.max(3, Math.min(15, +S.popK || 6));
-  if (typeof syncLayersUI === 'function') { syncLayersUI(); syncPopUI(); }
-  if (p.legend) legend = Object.assign({ title: 'Legend', labels: {}, order: [], pos: [0.02, 0.62] }, p.legend);
-  if (p.palette) palette = p.palette;
-  if (p.active) active = p.active;
-  if (p.view) Object.assign(view, p.view);
+  legend = nextLegend;
+  palette = nextPalette;
+  active = nextActive;
+  Object.assign(view, nextView);
   $('#legend .lt').textContent = legend.title;
-  bindStyle(); setActive(active); clampView(); recompute(); requestRender(true);
+  bindStyle(); setActive(active); Object.assign(tools, nextTools); setMode(nextMode); clampView(); recompute({ preserveColors: true });
+  if (typeof syncLayersUI === 'function') { syncLayersUI(); syncPopUI(); }
+  requestRender(true);
 }
 $('#saveProj').onclick = async () => {
   const name = (legend.title && legend.title !== 'Legend' ? legend.title.replace(/[^\w\- ]+/g, '').trim() : curMap && curMap.t ? curMap.t.replace(/[^\w\- ]+/g, '').trim() : 'layermap') + '.json';
@@ -2934,8 +3139,8 @@ $('#saveProj').onclick = async () => {
 $('#openProj').onclick = () => $('#fileIn').click();
 $('#fileIn').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { const p = JSON.parse(await f.text()); pushUndo(); await applyProject(p); curMap = null; renderSaved(); scheduleSave(); toast('Opened ' + f.name); }
-  catch (err) { toast('Could not open that file'); }
+  try { const p = JSON.parse(await f.text()); await applyProject(p, { undo: true }); curMap = null; renderSaved(); scheduleSave(); toast('Opened ' + f.name); }
+  catch (err) { toast('Could not open that file: ' + (err.message || 'map data unavailable'), 5000); }
   e.target.value = '';
 };
 async function resetMap() {

@@ -1,0 +1,1074 @@
+{
+  "coverage": {
+    "matchedUnits": 23051,
+    "national": 194,
+    "regional": 1278,
+    "modeled": 21579,
+    "matchedCountries": 194,
+    "appUnitsConsidered": 218610,
+    "subdivisionUnits": 22857,
+    "subdivisionCountries": 163,
+    "unmatchedUnits": 195559,
+    "byCountry": {
+      "AFG": 27,
+      "AGO": 102,
+      "ALB": 5,
+      "AND": 1,
+      "ARE": 4,
+      "ARG": 403,
+      "ARM": 9,
+      "ATG": 1,
+      "AUS": 409,
+      "AUT": 74,
+      "AZE": 2,
+      "BDI": 69,
+      "BEL": 12,
+      "BEN": 45,
+      "BFA": 41,
+      "BGD": 49,
+      "BGR": 25,
+      "BHR": 1,
+      "BHS": 1,
+      "BIH": 2,
+      "BLR": 70,
+      "BLZ": 5,
+      "BOL": 101,
+      "BRA": 5272,
+      "BRB": 6,
+      "BRN": 3,
+      "BTN": 119,
+      "BWA": 22,
+      "CAF": 15,
+      "CAN": 231,
+      "CHE": 79,
+      "CHL": 52,
+      "CHN": 274,
+      "CIV": 27,
+      "CMR": 43,
+      "COD": 157,
+      "COG": 2,
+      "COL": 763,
+      "COM": 1,
+      "CPV": 3,
+      "CRI": 60,
+      "CUB": 14,
+      "CYP": 2,
+      "CZE": 28,
+      "DEU": 233,
+      "DJI": 1,
+      "DMA": 7,
+      "DNK": 59,
+      "DOM": 127,
+      "DZA": 734,
+      "ECU": 177,
+      "EGY": 79,
+      "ERI": 7,
+      "ESP": 40,
+      "EST": 2,
+      "ETH": 41,
+      "FIN": 4,
+      "FJI": 5,
+      "FRA": 74,
+      "FSM": 2,
+      "GAB": 13,
+      "GBR": 40,
+      "GEO": 16,
+      "GHA": 174,
+      "GIN": 29,
+      "GMB": 4,
+      "GNB": 2,
+      "GNQ": 1,
+      "GRC": 19,
+      "GRD": 4,
+      "GTM": 69,
+      "GUY": 1,
+      "HND": 52,
+      "HRV": 59,
+      "HTI": 2,
+      "HUN": 36,
+      "IDN": 358,
+      "IND": 428,
+      "IRL": 69,
+      "IRN": 14,
+      "IRQ": 2,
+      "ISL": 17,
+      "ISR": 1,
+      "ITA": 80,
+      "JAM": 12,
+      "JOR": 5,
+      "JPN": 556,
+      "KAZ": 176,
+      "KEN": 177,
+      "KGZ": 19,
+      "KHM": 170,
+      "KIR": 1,
+      "KNA": 2,
+      "KOR": 2,
+      "KWT": 1,
+      "LAO": 47,
+      "LBN": 8,
+      "LBR": 3,
+      "LBY": 4,
+      "LCA": 2,
+      "LIE": 1,
+      "LKA": 133,
+      "LSO": 8,
+      "LTU": 1,
+      "LUX": 1,
+      "LVA": 4,
+      "MAR": 6,
+      "MCO": 1,
+      "MDA": 5,
+      "MDG": 18,
+      "MDV": 1,
+      "MEX": 2025,
+      "MHL": 1,
+      "MKD": 1,
+      "MLI": 41,
+      "MLT": 7,
+      "MMR": 21,
+      "MNE": 3,
+      "MNG": 83,
+      "MOZ": 89,
+      "MRT": 11,
+      "MUS": 7,
+      "MWI": 1,
+      "MYS": 31,
+      "NAM": 3,
+      "NER": 7,
+      "NGA": 54,
+      "NIC": 1,
+      "NLD": 167,
+      "NOR": 174,
+      "NPL": 1,
+      "NRU": 2,
+      "NZL": 49,
+      "OMN": 1,
+      "PAK": 3,
+      "PAN": 30,
+      "PER": 177,
+      "PHL": 252,
+      "PLW": 3,
+      "PNG": 63,
+      "POL": 56,
+      "PRK": 98,
+      "PRT": 87,
+      "PRY": 54,
+      "PSX": 1,
+      "QAT": 2,
+      "ROU": 1244,
+      "RUS": 57,
+      "RWA": 25,
+      "SAU": 109,
+      "SDN": 1,
+      "SDS": 1,
+      "SEN": 26,
+      "SGP": 1,
+      "SLB": 59,
+      "SLE": 12,
+      "SLV": 11,
+      "SMR": 1,
+      "SOM": 3,
+      "SRB": 10,
+      "STP": 5,
+      "SUR": 10,
+      "SVK": 3,
+      "SVN": 35,
+      "SWE": 192,
+      "SWZ": 1,
+      "SYC": 2,
+      "SYR": 2,
+      "TCD": 25,
+      "TGO": 9,
+      "THA": 427,
+      "TJK": 28,
+      "TKM": 18,
+      "TLS": 27,
+      "TON": 1,
+      "TTO": 8,
+      "TUN": 1,
+      "TUR": 78,
+      "TUV": 1,
+      "TZA": 132,
+      "UGA": 30,
+      "UKR": 5,
+      "URY": 13,
+      "USA": 2900,
+      "UZB": 5,
+      "VCT": 2,
+      "VEN": 39,
+      "VNM": 463,
+      "VUT": 23,
+      "WSM": 9,
+      "YEM": 115,
+      "ZAF": 46,
+      "ZMB": 82,
+      "ZWE": 71
+    },
+    "byCountryAndMethod": {
+      "AFG": {
+        "national estimate": 1,
+        "modeled downscaling": 26
+      },
+      "AGO": {
+        "national estimate": 1,
+        "modeled downscaling": 101
+      },
+      "ALB": {
+        "national estimate": 1,
+        "harmonized regional series": 4
+      },
+      "AND": {
+        "national estimate": 1
+      },
+      "ARE": {
+        "national estimate": 1,
+        "harmonized regional series": 3
+      },
+      "ARG": {
+        "national estimate": 1,
+        "harmonized regional series": 18,
+        "modeled downscaling": 384
+      },
+      "ARM": {
+        "national estimate": 1,
+        "modeled downscaling": 8
+      },
+      "ATG": {
+        "national estimate": 1
+      },
+      "AUS": {
+        "national estimate": 1,
+        "harmonized regional series": 6,
+        "modeled downscaling": 402
+      },
+      "AUT": {
+        "national estimate": 1,
+        "harmonized regional series": 1,
+        "modeled downscaling": 72
+      },
+      "AZE": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "BDI": {
+        "national estimate": 1,
+        "modeled downscaling": 68
+      },
+      "BEL": {
+        "national estimate": 1,
+        "harmonized regional series": 11
+      },
+      "BEN": {
+        "national estimate": 1,
+        "modeled downscaling": 44
+      },
+      "BFA": {
+        "national estimate": 1,
+        "modeled downscaling": 40
+      },
+      "BGD": {
+        "national estimate": 1,
+        "harmonized regional series": 1,
+        "modeled downscaling": 47
+      },
+      "BGR": {
+        "national estimate": 1,
+        "harmonized regional series": 24
+      },
+      "BHR": {
+        "national estimate": 1
+      },
+      "BHS": {
+        "national estimate": 1
+      },
+      "BIH": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "BLR": {
+        "national estimate": 1,
+        "harmonized regional series": 3,
+        "modeled downscaling": 66
+      },
+      "BLZ": {
+        "national estimate": 1,
+        "modeled downscaling": 4
+      },
+      "BOL": {
+        "national estimate": 1,
+        "harmonized regional series": 7,
+        "modeled downscaling": 93
+      },
+      "BRA": {
+        "national estimate": 1,
+        "harmonized regional series": 24,
+        "modeled downscaling": 5247
+      },
+      "BRB": {
+        "national estimate": 1,
+        "modeled downscaling": 5
+      },
+      "BRN": {
+        "national estimate": 1,
+        "modeled downscaling": 2
+      },
+      "BTN": {
+        "national estimate": 1,
+        "modeled downscaling": 118
+      },
+      "BWA": {
+        "national estimate": 1,
+        "modeled downscaling": 21
+      },
+      "CAF": {
+        "national estimate": 1,
+        "modeled downscaling": 14
+      },
+      "CAN": {
+        "national estimate": 1,
+        "harmonized regional series": 12,
+        "modeled downscaling": 218
+      },
+      "CHE": {
+        "national estimate": 1,
+        "harmonized regional series": 5,
+        "modeled downscaling": 73
+      },
+      "CHL": {
+        "national estimate": 1,
+        "harmonized regional series": 7,
+        "modeled downscaling": 44
+      },
+      "CHN": {
+        "national estimate": 1,
+        "harmonized regional series": 23,
+        "modeled downscaling": 250
+      },
+      "CIV": {
+        "national estimate": 1,
+        "modeled downscaling": 26
+      },
+      "CMR": {
+        "national estimate": 1,
+        "modeled downscaling": 42
+      },
+      "COD": {
+        "national estimate": 1,
+        "modeled downscaling": 156
+      },
+      "COG": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "COL": {
+        "national estimate": 1,
+        "harmonized regional series": 18,
+        "modeled downscaling": 744
+      },
+      "COM": {
+        "national estimate": 1
+      },
+      "CPV": {
+        "national estimate": 1,
+        "modeled downscaling": 2
+      },
+      "CRI": {
+        "national estimate": 1,
+        "modeled downscaling": 59
+      },
+      "CUB": {
+        "national estimate": 1,
+        "harmonized regional series": 8,
+        "modeled downscaling": 5
+      },
+      "CYP": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "CZE": {
+        "national estimate": 1,
+        "harmonized regional series": 1,
+        "modeled downscaling": 26
+      },
+      "DEU": {
+        "national estimate": 1,
+        "harmonized regional series": 232
+      },
+      "DJI": {
+        "national estimate": 1
+      },
+      "DMA": {
+        "national estimate": 1,
+        "modeled downscaling": 6
+      },
+      "DNK": {
+        "national estimate": 1,
+        "harmonized regional series": 2,
+        "modeled downscaling": 56
+      },
+      "DOM": {
+        "national estimate": 1,
+        "modeled downscaling": 126
+      },
+      "DZA": {
+        "national estimate": 1,
+        "modeled downscaling": 733
+      },
+      "ECU": {
+        "national estimate": 1,
+        "harmonized regional series": 6,
+        "modeled downscaling": 170
+      },
+      "EGY": {
+        "national estimate": 1,
+        "modeled downscaling": 78
+      },
+      "ERI": {
+        "national estimate": 1,
+        "modeled downscaling": 6
+      },
+      "ESP": {
+        "national estimate": 1,
+        "harmonized regional series": 39
+      },
+      "EST": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "ETH": {
+        "national estimate": 1,
+        "modeled downscaling": 40
+      },
+      "FIN": {
+        "national estimate": 1,
+        "harmonized regional series": 3
+      },
+      "FJI": {
+        "national estimate": 1,
+        "modeled downscaling": 4
+      },
+      "FRA": {
+        "national estimate": 1,
+        "harmonized regional series": 73
+      },
+      "FSM": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "GAB": {
+        "national estimate": 1,
+        "modeled downscaling": 12
+      },
+      "GBR": {
+        "national estimate": 1,
+        "harmonized regional series": 39
+      },
+      "GEO": {
+        "national estimate": 1,
+        "harmonized regional series": 7,
+        "modeled downscaling": 8
+      },
+      "GHA": {
+        "national estimate": 1,
+        "modeled downscaling": 173
+      },
+      "GIN": {
+        "national estimate": 1,
+        "modeled downscaling": 28
+      },
+      "GMB": {
+        "national estimate": 1,
+        "modeled downscaling": 3
+      },
+      "GNB": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "GNQ": {
+        "national estimate": 1
+      },
+      "GRC": {
+        "national estimate": 1,
+        "harmonized regional series": 18
+      },
+      "GRD": {
+        "national estimate": 1,
+        "modeled downscaling": 3
+      },
+      "GTM": {
+        "national estimate": 1,
+        "harmonized regional series": 10,
+        "modeled downscaling": 58
+      },
+      "GUY": {
+        "national estimate": 1
+      },
+      "HND": {
+        "national estimate": 1,
+        "harmonized regional series": 5,
+        "modeled downscaling": 46
+      },
+      "HRV": {
+        "national estimate": 1,
+        "harmonized regional series": 3,
+        "modeled downscaling": 55
+      },
+      "HTI": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "HUN": {
+        "national estimate": 1,
+        "harmonized regional series": 6,
+        "modeled downscaling": 29
+      },
+      "IDN": {
+        "national estimate": 1,
+        "harmonized regional series": 25,
+        "modeled downscaling": 332
+      },
+      "IND": {
+        "national estimate": 1,
+        "harmonized regional series": 25,
+        "modeled downscaling": 402
+      },
+      "IRL": {
+        "national estimate": 1,
+        "modeled downscaling": 68
+      },
+      "IRN": {
+        "national estimate": 1,
+        "harmonized regional series": 9,
+        "modeled downscaling": 4
+      },
+      "IRQ": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "ISL": {
+        "national estimate": 1,
+        "modeled downscaling": 16
+      },
+      "ISR": {
+        "national estimate": 1
+      },
+      "ITA": {
+        "national estimate": 1,
+        "harmonized regional series": 79
+      },
+      "JAM": {
+        "national estimate": 1,
+        "modeled downscaling": 11
+      },
+      "JOR": {
+        "national estimate": 1,
+        "harmonized regional series": 2,
+        "modeled downscaling": 2
+      },
+      "JPN": {
+        "national estimate": 1,
+        "harmonized regional series": 39,
+        "modeled downscaling": 516
+      },
+      "KAZ": {
+        "national estimate": 1,
+        "harmonized regional series": 7,
+        "modeled downscaling": 168
+      },
+      "KEN": {
+        "national estimate": 1,
+        "harmonized regional series": 33,
+        "modeled downscaling": 143
+      },
+      "KGZ": {
+        "national estimate": 1,
+        "harmonized regional series": 5,
+        "modeled downscaling": 13
+      },
+      "KHM": {
+        "national estimate": 1,
+        "modeled downscaling": 169
+      },
+      "KIR": {
+        "national estimate": 1
+      },
+      "KNA": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "KOR": {
+        "national estimate": 1,
+        "harmonized regional series": 1
+      },
+      "KWT": {
+        "national estimate": 1
+      },
+      "LAO": {
+        "national estimate": 1,
+        "modeled downscaling": 46
+      },
+      "LBN": {
+        "national estimate": 1,
+        "modeled downscaling": 7
+      },
+      "LBR": {
+        "national estimate": 1,
+        "modeled downscaling": 2
+      },
+      "LBY": {
+        "national estimate": 1,
+        "modeled downscaling": 3
+      },
+      "LCA": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "LIE": {
+        "national estimate": 1
+      },
+      "LKA": {
+        "national estimate": 1,
+        "harmonized regional series": 9,
+        "modeled downscaling": 123
+      },
+      "LSO": {
+        "national estimate": 1,
+        "harmonized regional series": 2,
+        "modeled downscaling": 5
+      },
+      "LTU": {
+        "national estimate": 1
+      },
+      "LUX": {
+        "national estimate": 1
+      },
+      "LVA": {
+        "national estimate": 1,
+        "harmonized regional series": 3
+      },
+      "MAR": {
+        "national estimate": 1,
+        "modeled downscaling": 5
+      },
+      "MCO": {
+        "national estimate": 1
+      },
+      "MDA": {
+        "national estimate": 1,
+        "modeled downscaling": 4
+      },
+      "MDG": {
+        "national estimate": 1,
+        "modeled downscaling": 17
+      },
+      "MDV": {
+        "national estimate": 1
+      },
+      "MEX": {
+        "national estimate": 1,
+        "harmonized regional series": 21,
+        "modeled downscaling": 2003
+      },
+      "MHL": {
+        "national estimate": 1
+      },
+      "MKD": {
+        "national estimate": 1
+      },
+      "MLI": {
+        "national estimate": 1,
+        "modeled downscaling": 40
+      },
+      "MLT": {
+        "national estimate": 1,
+        "modeled downscaling": 6
+      },
+      "MMR": {
+        "national estimate": 1,
+        "modeled downscaling": 20
+      },
+      "MNE": {
+        "national estimate": 1,
+        "modeled downscaling": 2
+      },
+      "MNG": {
+        "national estimate": 1,
+        "harmonized regional series": 8,
+        "modeled downscaling": 74
+      },
+      "MOZ": {
+        "national estimate": 1,
+        "harmonized regional series": 7,
+        "modeled downscaling": 81
+      },
+      "MRT": {
+        "national estimate": 1,
+        "modeled downscaling": 10
+      },
+      "MUS": {
+        "national estimate": 1,
+        "modeled downscaling": 6
+      },
+      "MWI": {
+        "national estimate": 1
+      },
+      "MYS": {
+        "national estimate": 1,
+        "harmonized regional series": 2,
+        "modeled downscaling": 28
+      },
+      "NAM": {
+        "national estimate": 1,
+        "modeled downscaling": 2
+      },
+      "NER": {
+        "national estimate": 1,
+        "modeled downscaling": 6
+      },
+      "NGA": {
+        "national estimate": 1,
+        "modeled downscaling": 53
+      },
+      "NIC": {
+        "national estimate": 1
+      },
+      "NLD": {
+        "national estimate": 1,
+        "harmonized regional series": 29,
+        "modeled downscaling": 137
+      },
+      "NOR": {
+        "national estimate": 1,
+        "harmonized regional series": 4,
+        "modeled downscaling": 169
+      },
+      "NPL": {
+        "national estimate": 1
+      },
+      "NRU": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "NZL": {
+        "national estimate": 1,
+        "harmonized regional series": 7,
+        "modeled downscaling": 41
+      },
+      "OMN": {
+        "national estimate": 1
+      },
+      "PAK": {
+        "national estimate": 1,
+        "harmonized regional series": 2
+      },
+      "PAN": {
+        "national estimate": 1,
+        "harmonized regional series": 3,
+        "modeled downscaling": 26
+      },
+      "PER": {
+        "national estimate": 1,
+        "harmonized regional series": 11,
+        "modeled downscaling": 165
+      },
+      "PHL": {
+        "national estimate": 1,
+        "harmonized regional series": 2,
+        "modeled downscaling": 249
+      },
+      "PLW": {
+        "national estimate": 1,
+        "modeled downscaling": 2
+      },
+      "PNG": {
+        "national estimate": 1,
+        "modeled downscaling": 62
+      },
+      "POL": {
+        "national estimate": 1,
+        "harmonized regional series": 47,
+        "modeled downscaling": 8
+      },
+      "PRK": {
+        "national estimate": 1,
+        "modeled downscaling": 97
+      },
+      "PRT": {
+        "national estimate": 1,
+        "harmonized regional series": 9,
+        "modeled downscaling": 77
+      },
+      "PRY": {
+        "national estimate": 1,
+        "harmonized regional series": 6,
+        "modeled downscaling": 47
+      },
+      "PSX": {
+        "national estimate": 1
+      },
+      "QAT": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "ROU": {
+        "national estimate": 1,
+        "harmonized regional series": 39,
+        "modeled downscaling": 1204
+      },
+      "RUS": {
+        "national estimate": 1,
+        "harmonized regional series": 55,
+        "modeled downscaling": 1
+      },
+      "RWA": {
+        "national estimate": 1,
+        "modeled downscaling": 24
+      },
+      "SAU": {
+        "national estimate": 1,
+        "modeled downscaling": 108
+      },
+      "SDN": {
+        "national estimate": 1
+      },
+      "SDS": {
+        "national estimate": 1
+      },
+      "SEN": {
+        "national estimate": 1,
+        "modeled downscaling": 25
+      },
+      "SGP": {
+        "national estimate": 1
+      },
+      "SLB": {
+        "national estimate": 1,
+        "modeled downscaling": 58
+      },
+      "SLE": {
+        "national estimate": 1,
+        "modeled downscaling": 11
+      },
+      "SLV": {
+        "national estimate": 1,
+        "harmonized regional series": 1,
+        "modeled downscaling": 9
+      },
+      "SMR": {
+        "national estimate": 1
+      },
+      "SOM": {
+        "national estimate": 1,
+        "modeled downscaling": 2
+      },
+      "SRB": {
+        "national estimate": 1,
+        "harmonized regional series": 3,
+        "modeled downscaling": 6
+      },
+      "STP": {
+        "national estimate": 1,
+        "modeled downscaling": 4
+      },
+      "SUR": {
+        "national estimate": 1,
+        "modeled downscaling": 9
+      },
+      "SVK": {
+        "national estimate": 1,
+        "harmonized regional series": 2
+      },
+      "SVN": {
+        "national estimate": 1,
+        "harmonized regional series": 7,
+        "modeled downscaling": 27
+      },
+      "SWE": {
+        "national estimate": 1,
+        "harmonized regional series": 2,
+        "modeled downscaling": 189
+      },
+      "SWZ": {
+        "national estimate": 1
+      },
+      "SYC": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "SYR": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "TCD": {
+        "national estimate": 1,
+        "modeled downscaling": 24
+      },
+      "TGO": {
+        "national estimate": 1,
+        "modeled downscaling": 8
+      },
+      "THA": {
+        "national estimate": 1,
+        "harmonized regional series": 46,
+        "modeled downscaling": 380
+      },
+      "TJK": {
+        "national estimate": 1,
+        "modeled downscaling": 27
+      },
+      "TKM": {
+        "national estimate": 1,
+        "modeled downscaling": 17
+      },
+      "TLS": {
+        "national estimate": 1,
+        "modeled downscaling": 26
+      },
+      "TON": {
+        "national estimate": 1
+      },
+      "TTO": {
+        "national estimate": 1,
+        "modeled downscaling": 7
+      },
+      "TUN": {
+        "national estimate": 1
+      },
+      "TUR": {
+        "national estimate": 1,
+        "harmonized regional series": 49,
+        "modeled downscaling": 28
+      },
+      "TUV": {
+        "national estimate": 1
+      },
+      "TZA": {
+        "national estimate": 1,
+        "harmonized regional series": 12,
+        "modeled downscaling": 119
+      },
+      "UGA": {
+        "national estimate": 1,
+        "modeled downscaling": 29
+      },
+      "UKR": {
+        "national estimate": 1,
+        "modeled downscaling": 4
+      },
+      "URY": {
+        "national estimate": 1,
+        "harmonized regional series": 12
+      },
+      "USA": {
+        "national estimate": 1,
+        "modeled downscaling": 2899
+      },
+      "UZB": {
+        "national estimate": 1,
+        "harmonized regional series": 4
+      },
+      "VCT": {
+        "national estimate": 1,
+        "modeled downscaling": 1
+      },
+      "VEN": {
+        "national estimate": 1,
+        "harmonized regional series": 13,
+        "modeled downscaling": 25
+      },
+      "VNM": {
+        "national estimate": 1,
+        "harmonized regional series": 10,
+        "modeled downscaling": 452
+      },
+      "VUT": {
+        "national estimate": 1,
+        "modeled downscaling": 22
+      },
+      "WSM": {
+        "national estimate": 1,
+        "modeled downscaling": 8
+      },
+      "YEM": {
+        "national estimate": 1,
+        "modeled downscaling": 114
+      },
+      "ZAF": {
+        "national estimate": 1,
+        "harmonized regional series": 7,
+        "modeled downscaling": 38
+      },
+      "ZMB": {
+        "national estimate": 1,
+        "modeled downscaling": 81
+      },
+      "ZWE": {
+        "national estimate": 1,
+        "modeled downscaling": 70
+      }
+    },
+    "scope": "Direct matched geographies only. No parent-country or parent-region values inherited by smaller units."
+  },
+  "matching": {
+    "nameNormalization": "Unicode NFKD/casefold; letters/numbers; listed administrative English/Spanish label affixes removed; Spanish bilingual slash labels split. No fuzzy matching or guessed proper-name aliases.",
+    "reportingGeographyLevels": {
+      "ARG": 1,
+      "AUS": 1,
+      "BEL": 2,
+      "BGR": 2,
+      "BRA": 2,
+      "CAN": 1,
+      "CHN": 2,
+      "DEU": 3,
+      "ESP": 2,
+      "FRA": 2,
+      "IDN": 2,
+      "IND": 2,
+      "ITA": 3,
+      "JPN": 2,
+      "MEX": 2,
+      "NLD": 2,
+      "POL": 2,
+      "ROU": 2,
+      "RUS": 2,
+      "TUR": 2,
+      "ZAF": 1
+    },
+    "modeledGeographyLevels": {
+      "USA": 4,
+      "BRA": 5,
+      "CHN": 3
+    },
+    "minimumBoundaryEnvelopeIoU": 0.9,
+    "minimumAmbiguityScoreMargin": 0.05,
+    "limitations": "Bounding-box agreement is a conservative geography filter, not a polygon-overlap proof. No values for combinations or larger parents are derived with unrelated census population weights."
+  },
+  "inputFiles": {
+    "adm0.csv": "73246f4162f67a8e0cde8e6e80de635811ae6dd5720c8fb626d0f1ebabeaaa48",
+    "adm1.csv": "785964390f3e7bde1695c0718f5d2bd7497a50e48c292f328f242c71c99fa825",
+    "adm2.csv": "4ff5d0d0214632a60839fafb50089051b91f61d0318e6717660c7f7807c4e3af",
+    "adm1_metaData.csv": "e96818756dc8a79a6ebda9decb9bf4a11059a9dc27abac7b96a5190feb932778",
+    "adm1.gpkg": "a0a14fc2751d951434866b7abe13f671f7e4ff7f50ab715b035e7e916e1756d3",
+    "adm2.gpkg": "6826ae2497f1f780d02a2538a5ada9224704e1c4ee96567b7b065355a3a85b5a"
+  },
+  "skipReasons": {
+    "no exact normalized country/name match": 10817,
+    "boundary envelope mismatch": 15676,
+    "corrupt source name; no guessed alias": 151,
+    "multiple equally strong app geography matches": 132,
+    "no positive finite value for requested year": 146
+  },
+  "countryAliases": {
+    "PSX": "PSE",
+    "SDS": "SSD"
+  },
+  "source": {
+    "name": "Kummu, Kosonen & Masoumzadeh Sayyar GDP PPP per capita, v4",
+    "url": "https://zenodo.org/records/18429133",
+    "doi": "10.5281/zenodo.18429133",
+    "paper": "https://doi.org/10.1038/s41597-025-04487-x",
+    "license": "CC BY 4.0",
+    "method": "Harmonized, gap-filled national and regional series plus modeled ADM2 downscaling. Values are estimates for 2024. Regional input report years vary. Spatial matches use exact normalized names and geographic boundary-envelope agreement, not a claim of official boundary identity."
+  }
+}
