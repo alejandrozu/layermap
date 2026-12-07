@@ -725,8 +725,10 @@ const BLK = {
   // pages on claude.ai may not fetch from other sites; the copy on GitHub Pages (or any plain web server) can
   live: !(window.claude && window.claude.use) || !!window.LAYERMAP_BLOCKS_LIVE,
   site: 'https://alejandrozu.github.io/layermap/',
-  eps: ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'],
-  ep: 0, active: 0, queue: [], tiles: new Map(), worker: null, wseq: 0, wait: new Map(), loading: new Map(), okKm2: 0
+  // the public Overpass servers that answer pages on other sites; any of them can be at capacity or down for a while
+  eps: ['https://overpass-api.de/api/interpreter', 'https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass.private.coffee/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'],
+  ep: 0, rest: {}, active: 0, queue: [], tiles: new Map(), worker: null, wseq: 0, wait: new Map(), loading: new Map(), okKm2: 0
 };
 const BLOCK_ID = /^(.+)\/b(-?\d+)_(-?\d+)(?:_\d+)?$/;
 function areaKm2(n) { if (n.blkKm2 === undefined) n.blkKm2 = n.topo && n.geom ? geomKm2(n) : Infinity; return n.blkKm2; }
@@ -747,16 +749,27 @@ function ovSlot(fn) { // at most two Overpass requests at a time (its fair-use l
     BLK.active < 2 ? run() : BLK.queue.push(run);
   });
 }
-async function ovQuery(q) { // POST to the Overpass servers in turn until one answers
-  let err;
-  for (let k = 0; k < 6; k++) {
-    const ep = BLK.eps[(BLK.ep + k) % BLK.eps.length];
+// ask the server that answered last; one that is busy, down, slow (90 s) or answers with an error page rests for a
+// minute while the others are tried
+async function ovQuery(q) {
+  let err = new Error('No OpenStreetMap server answered');
+  for (let k = 0; k < 12; k++) {
+    const now = Date.now();
+    let ep = null;
+    for (let j = 0; j < BLK.eps.length; j++) { const e = BLK.eps[(BLK.ep + j) % BLK.eps.length]; if (!(BLK.rest[e] > now)) { ep = e; break; } }
+    if (!ep) { await sleep(Math.max(200, Math.min(...BLK.eps.map(e => BLK.rest[e] || 0)) - now)); continue; }
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 90000);
     try {
-      const r = await fetch(ep, { method: 'POST', body: new URLSearchParams({ data: q }) });
-      if (r.ok) { BLK.ep = BLK.eps.indexOf(ep); return await r.json(); }
+      const r = await fetch(ep, { method: 'POST', body: new URLSearchParams({ data: q }), signal: ac.signal });
+      if (r.ok) {
+        const d = await r.json(); // an XHTML error page fails here
+        if (!d || !Array.isArray(d.elements) || (d.remark && /error/i.test(d.remark))) throw new Error((d && d.remark) || 'bad answer');
+        BLK.ep = BLK.eps.indexOf(ep);
+        return d;
+      }
       err = new Error('OpenStreetMap server ' + r.status);
-      if (r.status === 429 || r.status >= 500) await sleep(1200 * (k + 1));
-    } catch (e) { err = e; await sleep(400); }
+    } catch (e) { err = e; } finally { clearTimeout(to); }
+    BLK.rest[ep] = Date.now() + 60000;
   }
   throw err;
 }
