@@ -1,6 +1,6 @@
 # Layermap
 
-A layered world colour map in plate carrée projection. Start from the whole world and **crack** it into continents, countries, regions and subdivisions, going as fine as US census tracts. You can **delete** pieces or **combine** them, then **colour** and label the result. The map can sit on top of satellite, elevation and settlement layers.
+A layered world colour map in plate carrée projection. Start from the whole world and **crack** it into continents, countries, regions and subdivisions, then into **city blocks** cut live from OpenStreetMap's streets. You can **delete** pieces or **combine** them, then **colour** and label the result. The map can sit on top of satellite, elevation and settlement layers.
 
 **Try it:** https://alejandrozu.github.io/layermap/ (GitHub Pages, built from `site/` on every push to `main`).
 
@@ -10,7 +10,14 @@ Layermap still opens map files saved under its earlier name, Crackmap, and picks
 
 ## Features
 
-- **Crack / delete / colour modes** for going down and back up the hierarchy (world → regions → countries → subdivisions → census tracts), with combined areas.
+- **Crack / delete / colour modes** for going down and back up the hierarchy (world → regions → countries → subdivisions → census tracts → city blocks), with combined areas.
+- **City blocks** below every finest area (a census tract, a commune, a municipality…), on the GitHub Pages site:
+  - Nothing is stored: when you crack a finest area, its streets, paths, rail lines and rivers are fetched from OpenStreetMap through the Overpass API and cut into blocks in the browser (`site/blocks.js`, in a Web Worker).
+  - Blocks run to the **centre line of every street** around them. Where a street is drawn as two carriageways, the median between them is split down the middle, so each block reaches the street's middle. Sidewalks and crossings drawn as separate lines, driveways, parking aisles and tunnels don't cut blocks.
+  - Each block is named after the streets along most of its edge. Its population is its area's census number shared out by the footprint of the buildings in it (marked est.).
+  - Right-click any area up to 2,500 km² → *Crack all of … to → City blocks* to do a whole district at once; areas over 60 km² ask first, since their streets take a minute or more to download.
+  - Saved maps keep their blocks: they are fetched again on load, and a block that OpenStreetMap has since redrawn is found again by a point inside it.
+  - The claude.ai version can't fetch outside data, so there it points to the GitHub Pages site.
 - **Data & legend panel** (P key or the top bar):
   - **Numbers on the map** show population, density, area or GDP PPP per capita.
   - **Colouring by data** builds population, density and GDP PPP per-capita choropleths. GDP has separate global-estimate, OECD and U.S. BEA sources, each retaining its own year and PPP price basis. Missing local values stay uncoloured unless parent-region values are explicitly enabled.
@@ -90,5 +97,6 @@ Everything except **Save & share** works locally. Saving uses the claude.ai arti
 - **Elevation:** NASA/METI ASTER GDEM via NASA GIBS.
 - **Settlements:** GHSL GHS-SMOD 2020, Degree of Urbanisation (European Commission JRC, CC BY 4.0), masked with GHS-POP 2020.
 - **Rivers & lakes:** Natural Earth.
+- **City blocks:** © OpenStreetMap contributors, ODbL, fetched live through the Overpass API (overpass-api.de, with private.coffee and mail.ru as fallbacks).
 
 Taiwan is shown as a province of China and Crimea as part of Ukraine, as specified for this map.

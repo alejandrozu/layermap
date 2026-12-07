@@ -57,6 +57,8 @@ body.brush #map.grab{cursor:grab}
 #chip small{color:#c8cdd4;margin-left:6px}
 #zoom{position:absolute;left:12px;bottom:calc(74px + var(--sb));display:flex;flex-direction:column;gap:4px;z-index:4}
 #zoom button{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:17px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+#osmCredit{position:absolute;right:6px;bottom:4px;z-index:5;font-size:11px;color:#555;background:rgba(255,255,255,.82);padding:1px 6px;border-radius:4px;display:none}
+#osmCredit a{color:inherit}
 #status{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#fff;border:1px solid var(--line);padding:5px 12px;border-radius:16px;font-size:12px;color:var(--muted);display:none;z-index:7;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 #toast{position:absolute;left:50%;top:48px;transform:translateX(-50%);background:#22262c;color:#fff;padding:7px 14px;border-radius:8px;font-size:12.5px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;max-width:calc(100% - 24px);text-align:center}
 #toast.on{opacity:.95}
@@ -317,6 +319,7 @@ body.sheet #menu .mh button{display:block}
   <div id="chip"></div>
   <div id="toast"></div>
   <div id="status"></div>
+  <div id="osmCredit">City blocks © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
   <div id="zoom">
     <button id="zin" title="Zoom in (+)" aria-label="Zoom in">+</button>
     <button id="zout" title="Zoom out (−)" aria-label="Zoom out">−</button>
@@ -405,6 +408,7 @@ body.sheet #menu .mh button{display:block}
       </div>
     </div>
     <p class="credit">Country totals: latest national census, as reported to the UN Statistics Division (Population and Vital Statistics Report, 2026). The census year is shown with every number. Official counts for every municipality or county: United States 2020 (every county subdivision — CCDs, towns, townships — and, from the census blocks, every place and census tract), Brazil 2022, Spain 2021, France 2021, Germany 2022, Mexico 2020, Japan 2025. Official counts for states/provinces: India 2011, Canada 2021. Everything else splits the census total with the GHS-POP 2020 population grid (EU JRC) and is marked “est.”.</p>
+    <p class="credit">City blocks: cut on the spot from the streets, paths, rail lines and rivers of <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL), fetched through the Overpass API when you crack a finest area. Each block reaches the centre line of the streets around it; a divided street's median is split down the middle. Its population is its area's number shared out by the footprint of the buildings in it (est.).</p>
   </div>
   <div id="actionbar">
     <div class="grp ab-crack">
@@ -607,22 +611,24 @@ function levelLabel(n, plural) {
   if (n.kind === 'earth') return 'Whole Earth';
   if (n.kind === 'region') return plural ? 'Regional unions' : 'Regional union';
   if (n.kind === 'country') return plural ? 'Countries' : 'Country';
+  if (n.kind === 'block') return plural ? 'City blocks' : 'City block';
   const c = countryOf(n), L = INDEX.c[c.id].L[n.lvl - 1];
   return L ? L[plural ? 1 : 0] : 'Subdivision';
 }
 function hasKids(n) {
-  if (n.kind === 'combo') return false;
+  if (n.kind === 'combo' || n.kind === 'block') return false;
   if (n.kind === 'earth' || n.kind === 'region') return true;
-  if (n.geom && n.geom.properties && n.geom.properties.x) return false; // nothing finer below this unit
+  if (n.geom && n.geom.properties && n.geom.properties.x) return blocksNext(n); // nothing finer in Layermap's data
   const c = countryOf(n), e = INDEX.c[c.id];
-  return !!e && n.lvl < e.L.length;
+  return (!!e && n.lvl < e.L.length) || blocksNext(n);
 }
 function kidsLabel(n) {
   if (n.kind === 'combo') return null;
   if (n.kind === 'earth') return 'Regional unions';
   if (n.kind === 'region') return 'Countries';
+  if (n.kind === 'block') return null;
   const c = countryOf(n), e = INDEX.c[c.id];
-  return e && e.L[n.lvl] ? e.L[n.lvl][1] : null;
+  return e && e.L[n.lvl] && !(n.geom && n.geom.properties && n.geom.properties.x) ? e.L[n.lvl][1] : blocksNext(n) ? 'City blocks' : null;
 }
 async function loadWorld() {
   [WORLD, INDEX] = await Promise.all([fetchJSON('data/world.gz.txt'), fetchJSON('data/index.json')]);
@@ -703,9 +709,191 @@ async function ensureKids(n) {
   if (n.kind === 'earth' || n.kind === 'region') return;
   if (!hasKids(n)) return;
   if (n.kids && n.kidsReady) return;
+  if (blocksNext(n)) { await loadBlocks(n); return; }
   const c = countryOf(n);
   await ensureLevels(c.id, n.lvl + 1, [n]);
   n.kidsReady = true;
+}
+/* ---------- city blocks ---------- */
+// Every finest area can be cracked once more, into city blocks. Layermap stores no block data: the area's streets,
+// paths, rail lines and rivers (and its buildings, to share out the population) are fetched live from OpenStreetMap
+// through the Overpass API, cut into blocks along their centre lines by blocks.js in a worker, and kept for the
+// session. A block's id is made from a point inside it, so when OpenStreetMap has since been edited a saved block is
+// found again as the block now holding that point.
+const BLK = {
+  tile: 0.02, maxKm2: 2500, warnKm2: 60,
+  // pages on claude.ai may not fetch from other sites; the copy on GitHub Pages (or any plain web server) can
+  live: !(window.claude && window.claude.use) || !!window.LAYERMAP_BLOCKS_LIVE,
+  site: 'https://alejandrozu.github.io/layermap/',
+  eps: ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'],
+  ep: 0, active: 0, queue: [], tiles: new Map(), worker: null, wseq: 0, wait: new Map(), loading: new Map(), okKm2: 0
+};
+const BLOCK_ID = /^(.+)\/b(-?\d+)_(-?\d+)(?:_\d+)?$/;
+function areaKm2(n) { if (n.blkKm2 === undefined) n.blkKm2 = n.topo && n.geom ? geomKm2(n) : Infinity; return n.blkKm2; }
+// is n a finest area (nothing below it in Layermap's own data) small enough to fetch the streets of?
+function blocksNext(n) {
+  if (!n || (n.kind !== 'sub' && n.kind !== 'country')) return false;
+  const e = INDEX && INDEX.c[countryOf(n).id];
+  if (n.kind === 'country' ? e && e.L.length : (e && n.lvl < e.L.length && !(n.geom && n.geom.properties && n.geom.properties.x))) return false;
+  return areaKm2(n) <= BLK.maxKm2;
+}
+// can everything under n be cracked down to blocks in one go (the "Crack all of … to City blocks" choice)?
+const blocksUnder = n => (n.kind === 'sub' || n.kind === 'country') && areaKm2(n) <= BLK.maxKm2;
+let blocksOp = false; // set while an operation was asked to go all the way to blocks
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function ovSlot(fn) { // at most two Overpass requests at a time (its fair-use limit per user)
+  return new Promise((res, rej) => {
+    const run = () => { BLK.active++; fn().then(res, rej).finally(() => { BLK.active--; const nx = BLK.queue.shift(); if (nx) nx(); }); };
+    BLK.active < 2 ? run() : BLK.queue.push(run);
+  });
+}
+async function ovQuery(q) { // POST to the Overpass servers in turn until one answers
+  let err;
+  for (let k = 0; k < 6; k++) {
+    const ep = BLK.eps[(BLK.ep + k) % BLK.eps.length];
+    try {
+      const r = await fetch(ep, { method: 'POST', body: new URLSearchParams({ data: q }) });
+      if (r.ok) { BLK.ep = BLK.eps.indexOf(ep); return await r.json(); }
+      err = new Error('OpenStreetMap server ' + r.status);
+      if (r.status === 429 || r.status >= 500) await sleep(1200 * (k + 1));
+    } catch (e) { err = e; await sleep(400); }
+  }
+  throw err;
+}
+const NOT_TUNNEL = '["tunnel"!~"^(yes|building_passage|culvert|covered)$"]';
+function tileQuery(s, w, n, e) {
+  const b = `(${s},${w},${n},${e})`;
+  return '[out:json][timeout:120];(' +
+    // every street, path and track (not sidewalks or crossings drawn beside or across streets, not driveways or
+    // parking aisles, not tunnels or indoor corridors), surface rail lines, rivers and canals
+    `way["highway"]["highway"!~"^(proposed|construction|abandoned|planned|platform|raceway|bus_stop|elevator|corridor|via_ferrata|rest_area|services|escape|emergency_bay|traffic_island)$"]["footway"!~"^(sidewalk|crossing|traffic_island|access_aisle)$"]["cycleway"!="crossing"]["service"!~"^(driveway|parking_aisle|drive-through|emergency_access)$"]${NOT_TUNNEL}["area"!="yes"]["indoor"!~"^(yes|corridor|room|area)$"]${b};` +
+    `way["railway"~"^(rail|light_rail|tram|narrow_gauge|subway|monorail|funicular|preserved|miniature)$"]${NOT_TUNNEL}${b};` +
+    `way["waterway"~"^(river|canal)$"]${NOT_TUNNEL}${b};` +
+    ');out tags geom qt;' +
+    `way["building"]${b};out ids bb qt;`;
+}
+const PATHS = /^(footway|path|cycleway|steps|bridleway)$/;
+function fetchTile(ix, iy) { // one 0.02° tile of OpenStreetMap: lines by way id, building boxes by way id
+  const key = ix + '_' + iy;
+  if (!BLK.tiles.has(key)) {
+    const t = BLK.tile, s = +(iy * t).toFixed(4), w = +(ix * t).toFixed(4), n = +((iy + 1) * t).toFixed(4), e = +((ix + 1) * t).toFixed(4);
+    BLK.tiles.set(key, ovSlot(() => ovQuery(tileQuery(s, w, n, e))).then(d => {
+      const lines = new Map(), blds = new Map();
+      for (const el of d.elements || []) {
+        if (el.type !== 'way') continue;
+        if (el.geometry) {
+          const tg = el.tags || {}, c = [];
+          for (const p of el.geometry) if (p) c.push(p.lon, p.lat);
+          if (c.length >= 4) lines.set(el.id, { c, n: tg.name || tg.ref || '', k: tg.railway || tg.waterway ? 'r' : PATHS.test(tg.highway) ? 'p' : 's' });
+        } else if (el.bounds) { const b = el.bounds; blds.set(el.id, [b.minlon, b.minlat, b.maxlon, b.maxlat]); }
+      }
+      return { lines, blds };
+    }).catch(e => { BLK.tiles.delete(key); throw e; }));
+  }
+  return BLK.tiles.get(key);
+}
+function blocksWorker(input) {
+  if (!BLK.worker) {
+    BLK.worker = new Worker('blocks.js');
+    BLK.worker.onmessage = ev => { const w = BLK.wait.get(ev.data.id); if (!w) return; BLK.wait.delete(ev.data.id); ev.data.error ? w[1](new Error(ev.data.error)) : w[0](ev.data.result); };
+    BLK.worker.onerror = ev => { for (const w of BLK.wait.values()) w[1](new Error(ev.message || 'block builder failed')); BLK.wait.clear(); BLK.worker = null; };
+  }
+  const id = ++BLK.wseq;
+  return new Promise((res, rej) => { BLK.wait.set(id, [res, rej]); BLK.worker.postMessage({ id, input }); });
+}
+let blocksToldOff = false;
+function blocksOffline() { // on claude.ai: say where blocks work instead
+  if (blocksToldOff) { toast('City blocks need the Layermap site on GitHub Pages'); return; }
+  blocksToldOff = true;
+  modal(`<h2>City blocks</h2><p>Blocks are cut on the spot from OpenStreetMap's streets, which this copy of Layermap can't download: pages on claude.ai may not fetch data from other sites.</p><p>They work in the same Layermap on GitHub Pages: <a href="${BLK.site}" target="_blank" rel="noopener">${BLK.site.replace('https://', '')}</a>. Save this map to a file there (Save &amp; share → Download map file) to carry it across.</p>`, [['OK', true, 'primary']]);
+}
+async function confirmBlocksSize(n, km2) {
+  if (km2 <= BLK.warnKm2 || km2 <= BLK.okKm2) return true;
+  const tiles = blocksTiles(n).length, mins = Math.max(1, Math.round(tiles * 2.5 / 2 / 60)); // ~2.5 s a piece, two at a time
+  const ok = await modal(`<h2>A big area for city blocks</h2><p><b>${esc(n.name)}</b> covers ${fmtArea(km2)}. Its streets come from OpenStreetMap in ${tiles} pieces, which takes about ${mins} minute${mins > 1 ? 's' : ''}, and the map may get slow with that many blocks.</p>`, [['Cancel', false], ['Load the blocks', true, 'primary']]);
+  if (ok) BLK.okKm2 = Math.max(BLK.okKm2, km2);
+  return ok;
+}
+function blocksTiles(n) {
+  const b = ensurePath(n).bbox, t = BLK.tile, pad = 0.001, out = [];
+  for (let ix = Math.floor((b[0] - pad) / t); ix <= Math.floor((b[2] + pad) / t); ix++)
+    for (let iy = Math.floor((b[1] - pad) / t); iy <= Math.floor((b[3] + pad) / t); iy++) out.push([ix, iy]);
+  return out;
+}
+// the rings of an area as [lon, lat, …] arrays
+function nodeRings(n) {
+  const out = [];
+  for (const ring of ringsOf(n.geom)) {
+    const pts = [];
+    for (const ai of ring) {
+      const a = n.topo.darcs[ai < 0 ? ~ai : ai], k = a.length / 2;
+      for (let q = 0; q < k; q++) { const j = ai < 0 ? k - 1 - q : q; if (q === 0 && pts.length) continue; pts.push(a[2 * j], a[2 * j + 1]); }
+    }
+    if (pts.length > 4 && pts[0] === pts[pts.length - 2] && pts[1] === pts[pts.length - 1]) pts.length -= 2;
+    if (pts.length >= 6) out.push(pts);
+  }
+  return out;
+}
+// fetch and build the blocks of n (once; concurrent callers share the work). opts.quiet: no size question
+function loadBlocks(n, opts = {}) {
+  if (n.kids && n.kidsReady) return Promise.resolve(true);
+  if (!BLK.live) { if (!opts.quiet) blocksOffline(); return Promise.resolve(false); }
+  if (BLK.loading.has(n.id)) return BLK.loading.get(n.id);
+  const p = (async () => {
+    const km2 = areaKm2(n);
+    if (!opts.quiet && !blocksOp && !(await confirmBlocksSize(n, km2))) return false;
+    const tiles = blocksTiles(n);
+    let done = 0;
+    const label = () => 'Loading the streets of ' + n.name + (tiles.length > 1 ? ' — ' + done + ' of ' + tiles.length : '') + '…';
+    setBusy(1, label());
+    try {
+      const parts = await Promise.all(tiles.map(([ix, iy]) => fetchTile(ix, iy).then(r => { done++; $('#status').textContent = label(); return r; })));
+      const lines = new Map(), blds = new Map();
+      for (const p of parts) { for (const [id, l] of p.lines) lines.set(id, l); for (const [id, b] of p.blds) blds.set(id, b); }
+      $('#status').textContent = 'Cutting ' + n.name + ' into city blocks…';
+      const bl = []; for (const b of blds.values()) bl.push(b[0], b[1], b[2], b[3]);
+      const r = await blocksWorker({ rings: nodeRings(n), lines: [...lines.values()], blds: bl });
+      if (!r.blocks.length) { toast('No streets found in ' + n.name); return false; }
+      makeBlocks(n, r);
+      return true;
+    } catch (e) {
+      console.error(e);
+      toast('Could not load the streets of ' + n.name + ' from OpenStreetMap — try again in a moment', 4200);
+      return false;
+    } finally { setBusy(-1); BLK.loading.delete(n.id); }
+  })();
+  BLK.loading.set(n.id, p);
+  return p;
+}
+function makeBlocks(n, r) {
+  const t = { darcs: r.arcs.map(a => Float64Array.from(a)), objects: {} };
+  const W = r.blocks.reduce((s, b) => s + b.w, 0), M = r.blocks.reduce((s, b) => s + b.m2, 0);
+  const used = new Set(), kids = [];
+  for (const b of r.blocks) {
+    let id = n.id + '/b' + Math.round(b.pt[0] * 1e5) + '_' + Math.round(b.pt[1] * 1e5);
+    if (used.has(id)) { let k = 2; while (used.has(id + '_' + k)) k++; id += '_' + k; }
+    used.add(id);
+    const nm = b.names, name = nm.length >= 2 ? nm[0] + ' & ' + nm[1] : nm.length ? nm[0] : 'City block';
+    const geom = { type: 'Polygon', arcs: b.rings };
+    // population: the area's own number shared by the footprint of the buildings in each block (by land area where
+    // OpenStreetMap has no buildings mapped)
+    kids.push(mk({ id, kind: 'block', name, topo: t, geom, parent: n, lvl: (n.lvl || 0) + 1, km2: b.m2 / 1e6, pt: b.pt, share: W > 0 ? b.w / W : b.m2 / M }));
+  }
+  n.kids = kids; n.kidsReady = true;
+  if (state.renames.size) applyRenames();
+}
+// OpenStreetMap's credit sits on the map while any block is shown
+function syncOsmCredit() {
+  const oc = $('#osmCredit'); if (!oc) return;
+  oc.style.display = display.some(n => n.kind === 'block' || (n.kind === 'combo' && n.members.some(m => m.kind === 'block'))) ? 'block' : 'none';
+}
+// a saved block id that is not among the blocks fetched now: the block that holds the point it was made from
+function findBlock(id) {
+  if (nodes.has(id)) return id;
+  const m = BLOCK_ID.exec(id); if (!m) return null;
+  const p = nodes.get(m[1]); if (!p || !p.kids) return null;
+  const hit = hitIn(p.kids, +m[2] / 1e5, +m[3] / 1e5, true);
+  return hit ? hit.id : null;
 }
 function filesNeeded(n, depth) { // estimate files+bytes to crack n down `depth` levels
   const out = new Map();
@@ -795,6 +983,7 @@ function recompute(opts = {}) {
   }
   const ids = new Set(display.map(n => n.id));
   for (const id of [...sel]) if (!ids.has(id)) sel.delete(id);
+  if (typeof syncOsmCredit === 'function') syncOsmCredit();
   updateCombineUI();
   syncGDPTopology(opts);
   syncLegend();
@@ -1075,6 +1264,7 @@ function op(fn) { opChain = opChain.then(fn).catch(e => console.error(e)); retur
 // that actually splits it
 async function crackTo(n, d, top = true, T = null, ext = top) {
   if (state.deleted.has(n.id) || !hasKids(n)) return;
+  if (blocksNext(n) && !top && !blocksOp) return; // city blocks are fetched for the area clicked, not for whole countries
   const lev = n.kind === 'sub' || n.kind === 'country';
   if (lev) { if (T === null) T = (n.lvl || 0) + d; if ((n.lvl || 0) >= T) return; }
   else if (d <= 0) return;
@@ -1100,11 +1290,14 @@ function confirmHeavy(n, d) {
   if (need.bytes < 25e6) return Promise.resolve(true);
   return modal(`<h2>That is a lot of map</h2><p>Cracking <b>${esc(n.name)}</b> ${d} level${d > 1 ? 's' : ''} deep loads ${need.files} data files (≈${Math.round(need.bytes / 1e6)} MB) and may make the map slow.</p>`, [['Cancel', false], ['Crack anyway', true, 'primary']]);
 }
-function crackOp(n, d, newStep = true) {
+function crackOp(n, d, newStep = true, toBlocks = false) {
   return op(async () => {
     if (!(await confirmHeavy(n, d))) return;
+    if (toBlocks && !(await confirmBlocksSize(n, areaKm2(n)))) return;
+    if (toBlocks && !BLK.live) { blocksOffline(); return; }
     if (newStep) pushUndo();
-    await crackTo(n, d);
+    blocksOp = toBlocks;
+    try { await crackTo(n, d); } finally { blocksOp = false; }
     recompute(); requestRender(true);
   });
 }
@@ -1789,7 +1982,7 @@ function handleClick(x, y, shift, alt, ctrl) {
     if (shift || alt || t === 'merge') { clickSeq = null; mergeOp(n); return; }
     if (n.kind === 'combo') { clickSeq = null; toast('Combined area — use Merge (or right-click → Split) to separate it'); return; }
     clickSeq = { node: n, count: 1, t: now, x, y };
-    if (!hasKids(n)) { toast(n.name + ' has no finer level'); return; }
+    if (!hasKids(n)) { toast(n.kind !== 'block' && n.kind !== 'combo' && blocksNext({ ...n, blkKm2: 0 }) ? n.name + ' is too big to cut into city blocks (over ' + fmtArea(BLK.maxKm2) + ')' : n.name + ' has no finer level'); return; }
     crackOp(n, 1, true);
   } else if (mode === 'delete') {
     const n = hitAt(x, y); if (!n) return;
@@ -1906,7 +2099,7 @@ function hoverAt(x, y) {
 function subLabel(n) {
   let sub = levelLabel(n, false);
   if (n.kind === 'combo') sub += ' · ' + n.members.length + ' areas';
-  else if (n.kind === 'sub') { const chain = ancestors(n).filter(a => a.kind === 'sub' || a.kind === 'country').map(a => a.name); sub += ' · ' + chain.slice(0, 3).join(', '); }
+  else if (n.kind === 'sub' || n.kind === 'block') { const chain = ancestors(n).filter(a => a.kind === 'sub' || a.kind === 'country').map(a => a.name); sub += ' · ' + chain.slice(0, 3).join(', '); }
   else if (n.kind === 'country') sub += ' · ' + n.parent.name;
   return sub;
 }
@@ -1980,7 +2173,8 @@ function depthLabels(n, maxDepth) {
     }
   } else {
     const c = countryOf(n), e = INDEX.c[c.id];
-    if (e) for (let L = n.lvl; L < e.L.length; L++) out.push(e.L[L][1]);
+    if (e && !(n.geom && n.geom.properties && n.geom.properties.x)) for (let L = n.lvl || 0; L < e.L.length; L++) out.push(e.L[L][1]);
+    if (n.kind !== 'block' && blocksUnder(n)) out.push('City blocks');
   }
   return out;
 }
@@ -2003,6 +2197,7 @@ function openMenu(x, y) {
     if (labs.length) {
       sec('Crack all of ' + n.name + ' to');
       labs.forEach((l, i) => {
+        if (l === 'City blocks' && i === labs.length - 1 && n.kind !== 'earth' && n.kind !== 'region') { it(l, 'live from OpenStreetMap', () => crackOp(n, i + 1, true, true)); return; }
         const need = filesNeeded(n, i + 1);
         it(l, (i + 1) + (i ? ' levels' : ' level') + (need.bytes > 3e6 ? ' · ' + Math.round(need.bytes / 1e6) + ' MB' : ''), () => crackOp(n, i + 1, true));
       });
@@ -2168,7 +2363,7 @@ function countryPop(cid) {
 // the numbers of a country's deepest levels can be split like its level files (c.X = {by, from, p: {part: bytes}}):
 // data/pop/<cid>.<part>.gz.txt, fetched the first time an area of that part asks for its number
 const POPX = new Map();
-function popPart(n) { const c = POP && POP.c[n.id.split(':')[0]]; return c && c.X && n.kind === 'sub' && n.lvl >= c.X.from ? partOf(n, c.X.by) : null; }
+function popPart(n) { if (n.kind === 'block') return popPart(n.parent); const c = POP && POP.c[n.id.split(':')[0]]; return c && c.X && n.kind === 'sub' && n.lvl >= c.X.from ? partOf(n, c.X.by) : null; }
 function loadPopPart(cid, part) {
   const key = cid + '|' + part;
   if (POPX.has(key)) return Promise.resolve(POPX.get(key));
@@ -2200,6 +2395,10 @@ async function popReady(list) {
 }
 function popOf(n) {
   if (!POP || !n) return null;
+  if (n.kind === 'block') { // its area's number, shared out by building footprint
+    const p = popOf(n.parent); if (!p) return null;
+    return { v: Math.round(p.v * n.share), km2: n.km2, pt: n.pt, src: (p.src.replace(/, (partly )?est\.$/, '') || 'census') + ', est. from OpenStreetMap buildings' };
+  }
   if (n.kind === 'sub') {
     const k = n.id.split(':'), c = POP.c[k[0]], row = c && popRow(c, k, n);
     if (!row) return null;
@@ -2850,13 +3049,14 @@ function fixLegStats() {
 // Counting subdivisions: a piece is too small to count when it is under 0.1% of the average subdivision at the finest
 // level shown (in its country; countries are compared with countries), in area AND in population.
 function countKey(n) {
+  if (n.kind === 'block') return countryOf(n).id;
   if (n.kind === 'sub') return n.id.slice(0, n.id.indexOf(':'));
   if (n.kind === 'combo') { const r = state.combos.get(n.id), m = r && nodes.get(r.m[0]); return m ? countKey(m) : 'combo'; }
   return n.kind;
 }
 function countLvl(n) {
   if (n.kind === 'combo') { const r = state.combos.get(n.id); return r ? Math.max(0, ...r.m.map(x => { const m = nodes.get(x); return m ? countLvl(m) : 0; })) : 0; }
-  return n.kind === 'sub' ? n.lvl || 0 : 0;
+  return n.kind === 'sub' || n.kind === 'block' ? n.lvl || 0 : 0;
 }
 function countRefs() {
   const g = new Map();
@@ -2882,7 +3082,7 @@ function legendStats() { // color → one text per chosen total, in S.legStats o
     if (state.deleted.has(n.id)) continue;
     const c = state.colors.get(n.id); if (!c) continue;
     const p = popOf(n);
-    if (!p) { if (n.kind === 'sub' && popPart(n) != null) pending.push(n); else missing = true; continue; }
+    if (!p) { if ((n.kind === 'sub' || n.kind === 'block') && popPart(n) != null) pending.push(n); else missing = true; continue; }
     const a = sum.get(c) || [0, 0, 0]; a[0] += p.v; a[1] += p.km2 || 0; if (refs && !tinyPiece(n, p, refs)) a[2]++; sum.set(c, a);
   }
   if (pending.length && !legendStats.wait) { legendStats.wait = true; popReady(pending).then(() => { legendStats.wait = false; syncLegend(); }); }
@@ -3037,15 +3237,15 @@ async function applyProject(p, opts = {}) {
     if (!id || typeof value !== 'string' || !value.trim()) throw new Error('Invalid ' + name);
     return [id, value];
   });
-  const cracked = ids(p.cracked, 'regions'), deleted = ids(p.deleted, 'deleted regions');
-  const colors = textEntries(p.colors, 'colors'), renames = textEntries(p.renames, 'names');
-  const combos = list(p.combos, 'combined areas').map(entry => {
+  let cracked = ids(p.cracked, 'regions'), deleted = ids(p.deleted, 'deleted regions');
+  let colors = textEntries(p.colors, 'colors'), renames = textEntries(p.renames, 'names');
+  let combos = list(p.combos, 'combined areas').map(entry => {
     if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string' || !entry[0]) throw new Error('Invalid combined area');
     const r = record(entry[1], 'combined area'), members = ids(r.m, 'combined area members');
     if (typeof r.n !== 'string' || new Set(members).size < 2 || new Set(members).size !== members.length) throw new Error('Invalid combined area');
     return [entry[0], { ...r, m: members }];
   });
-  const comboIds = new Set(combos.map(([id]) => id));
+  let comboIds = new Set(combos.map(([id]) => id));
   if (comboIds.size !== combos.length) throw new Error('Duplicate combined area');
   if ([...comboIds].some(id => nodes.has(id))) throw new Error('Combined area conflicts with an existing region');
   const style = record(p.style, 'style'), savedLegend = record(p.legend, 'legend');
@@ -3076,30 +3276,53 @@ async function applyProject(p, opts = {}) {
   if (typeof nextActive !== 'string' || !nextActive.trim()) throw new Error('Invalid active color');
   const nextView = { ...view, ...record(p.view, 'view') };
   if (![nextView.lon, nextView.lat, nextView.s].every(Number.isFinite) || nextView.s <= 0) throw new Error('Invalid map view');
-  const regionRefs = new Set([...cracked, ...deleted, ...colors.map(([id]) => id), ...renames.map(([id]) => id), ...combos.flatMap(([, r]) => r.m)]);
-  const members = new Set();
+  let regionRefs = new Set([...cracked, ...deleted, ...colors.map(([id]) => id), ...renames.map(([id]) => id), ...combos.flatMap(([, r]) => r.m)]);
+  let members = new Set();
   for (const [, r] of combos) for (const id of r.m) {
     if (comboIds.has(id) || members.has(id)) throw new Error('Invalid combined area members');
     members.add(id);
   }
+  // a city block is saved as its area's id + a point inside it; the area is what has to be loaded from Layermap's data
+  const BLOCKREF = /^(.+)\/b(-?\d+)_(-?\d+)(?:_\d+)?$/, blockParents = new Set();
+  const refOf = id => { const m = BLOCKREF.exec(id); if (m) { blockParents.add(m[1]); return m[1]; } return id; };
   const need = new Map();
-  for (const id of regionRefs) {
-    if (comboIds.has(id)) continue;
+  for (const ref of regionRefs) {
+    if (comboIds.has(ref)) continue;
+    const id = refOf(ref), ofBlock = id !== ref;
     const match = /^([^:]+):(\d+):(\d+)$/.exec(id);
     if (match) {
       const [, cid, levelText, indexText] = match, level = +levelText, index = +indexText, entry = INDEX.c[cid];
-      if (!entry || level < 1 || level > entry.L.length || (entry.N && index >= entry.N[level - 1])) throw new Error('Unknown saved region: ' + id);
-      const L = Math.min(entry.L.length, level + (cracked.includes(id) ? 1 : 0));
+      if (!entry || level < 1 || level > entry.L.length || (entry.N && index >= entry.N[level - 1])) throw new Error('Unknown saved region: ' + ref);
+      const L = Math.min(entry.L.length, level + (cracked.includes(id) && !ofBlock ? 1 : 0));
       need.set(cid, Math.max(need.get(cid) || 0, L));
-    } else if (INDEX.c[id] && cracked.includes(id)) need.set(id, Math.max(need.get(id) || 0, 1));
-    else if (!nodes.has(id)) throw new Error('Unknown saved region: ' + id);
+    } else if (INDEX.c[id] && (cracked.includes(id) || ofBlock)) need.set(id, Math.max(need.get(id) || 0, ofBlock ? 0 : 1));
+    else if (!nodes.has(id)) throw new Error('Unknown saved region: ' + ref);
   }
-  await Promise.all([...need].map(async ([cid, L]) => {
-    const hints = [...regionRefs].filter(id => id.startsWith(cid + ':'));
+  await Promise.all([...need].filter(([, L]) => L > 0).map(async ([cid, L]) => {
+    const hints = [...new Set([...regionRefs].map(refOf))].filter(id => id.startsWith(cid + ':'));
     await ensureLevels(cid, L, hints);
     // A hidden saved region can refer to a partition whose parent was never opened.
     if (hints.some(id => !nodes.has(id))) await ensureLevels(cid, L);
   }));
+  // areas that were shown as city blocks: cut them again from today's OpenStreetMap, and find each saved block among
+  // the new ones by the point its id holds (blocks that can't be loaded here are left out, their areas shown whole)
+  if (typeof blocksNext === 'function') for (const id of cracked) { const n = nodes.get(id); if (n && blocksNext(n)) blockParents.add(id); }
+  if (blockParents.size) {
+    for (const id of blockParents) { const n = nodes.get(id); if (n) await loadBlocks(n, { quiet: true }); }
+    const remap = new Map(); let lost = 0;
+    for (const id of regionRefs) if (BLOCKREF.test(id)) { const to = findBlock(id); remap.set(id, to); if (!to) lost++; }
+    const fix = id => remap.has(id) ? remap.get(id) : id;
+    combos = combos.map(([cid, r]) => [cid, { ...r, m: [...new Set(r.m.map(fix).filter(Boolean))] }]);
+    const gone = new Set(combos.filter(([, r]) => r.m.length < 2).map(([cid]) => cid));
+    combos = combos.filter(([cid]) => !gone.has(cid));
+    comboIds = new Set(combos.map(([cid]) => cid));
+    const keep = id => id && !gone.has(id);
+    cracked = [...new Set(cracked.map(fix))].filter(keep); deleted = [...new Set(deleted.map(fix))].filter(keep);
+    colors = colors.map(([id, v]) => [fix(id), v]).filter(([id]) => keep(id)); renames = renames.map(([id, v]) => [fix(id), v]).filter(([id]) => keep(id));
+    regionRefs = new Set([...cracked, ...deleted, ...colors.map(([id]) => id), ...renames.map(([id]) => id), ...combos.flatMap(([, r]) => r.m)]);
+    members = new Set(combos.flatMap(([, r]) => r.m));
+    if (lost) toast(lost + ' saved city block' + (lost > 1 ? 's' : '') + (BLK.live ? ' could not be found in OpenStreetMap today' : ' need the Layermap site on GitHub Pages') + ' and were left out', 4200);
+  }
   for (const id of regionRefs) if (!nodes.has(id) && !comboIds.has(id)) throw new Error('Could not restore saved region: ' + id);
   if (cracked.some(id => comboIds.has(id))) throw new Error('Invalid cracked region');
   const nextCracked = new Set(cracked);
